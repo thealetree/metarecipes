@@ -51,6 +51,27 @@
    "w": 1280,
    "h": 1584,
    "title": "C. Cut paper, desktop"
+  },
+  "Calm-phone.dc.html": {
+   "x": 0,
+   "y": -2707,
+   "w": 360,
+   "h": 2227,
+   "title": "Calm flow, phone, as it opens"
+  },
+  "Calm-phone-turned.dc.html": {
+   "x": 440,
+   "y": -2707,
+   "w": 360,
+   "h": 2227,
+   "title": "Calm flow, phone, airiness turned up"
+  },
+  "Calm-desktop.dc.html": {
+   "x": 880,
+   "y": -2707,
+   "w": 1280,
+   "h": 1737,
+   "title": "Calm flow, desktop, airiness turned up"
   }
  },
  "order": [
@@ -59,7 +80,10 @@
   "B-phone.dc.html",
   "B-desktop.dc.html",
   "C-phone.dc.html",
-  "C-desktop.dc.html"
+  "C-desktop.dc.html",
+  "Calm-phone.dc.html",
+  "Calm-phone-turned.dc.html",
+  "Calm-desktop.dc.html"
  ],
  "notes": {
   "ta": {
@@ -82,6 +106,13 @@
    "text": "C. Cut paper",
    "kind": "title1",
    "maxW": 1720
+  },
+  "calm": {
+   "x": 0,
+   "y": -2947,
+   "text": "Calm flow, in cobalt and coral",
+   "kind": "title1",
+   "maxW": 2160
   }
  },
  "designSystems": []

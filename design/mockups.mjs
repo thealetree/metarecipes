@@ -1,4 +1,4 @@
-// Writes the round 1 mockups (directions A, B, C; phone and desktop) into design/project/.
+// Writes the main-screen mockups (A, B, C and the calm flow) into design/project/.
 // Numbers come from the focaccia prototype's model: airiness turned from 47 to 66.
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 const out = new URL('./project/', import.meta.url);
@@ -47,18 +47,18 @@ const knob = (t, d, size, o = {}) => el('button', { border: 0, background: 'none
   el('span', { fontSize: 14, lineHeight: 1.3, color: t.soft, minHeight: 18 }, d[3] ? `was ${d[2]}` : '')], `aria-label="${d[0]}, ${d[1]} of 100"`);
 
 /* ---------- the food: one abstract slab ---------- */
-function slab(t, w, h, { n = 6, air = .66, herbs = true, crust = '#d98a35', base = '#a9581f', crumb = '#fbe6b6', hole = '#f0c983', oil = '#f7cf4d' } = {}) {
+function slab(t, w, h, { n = 6, air = .66, herbs = true, crust = '#d98a35', base = '#a9581f', crumb = '#fbe6b6', hole = '#f0c983', oil = '#f7cf4d', count = 46, sprigs = 9 } = {}) {
   const top = h * .2, sp = w / n, dr = sp * .17, r = h * .12;
   const outline = (i, dy, b, k) => { let p = `M${i} ${b}V${top + r + dy}Q${i} ${top + dy} ${i + r} ${top + dy}`; for (let q = 0; q < n; q++) { const x = sp * (q + .5); p += `H${n1(x - dr * k)}a${n1(dr * k)} ${n1(dr * k)} 0 0 0 ${n1(2 * dr * k)} 0`; } return p + `H${w - i - r}Q${w - i} ${top + dy} ${w - i} ${top + r + dy}V${b}Z`; };
   let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; const holes = [];
-  for (let i = 0; i < 900 && holes.length < 46; i++) { const big = holes.length < 9, a = (big ? h * .075 : h * .018) + rnd() * h * (big ? .07 : .035) * (.4 + air), x = h * .1 + a * 1.2 + rnd() * (w - h * .2 - a * 2.4), y = top + h * .2 + rnd() * (h * .5), near = Math.abs(((x / sp) % 1) - .5) * sp;
+  for (let i = 0; i < 900 && holes.length < count; i++) { const big = holes.length < 9, a = (big ? h * .075 : h * .018) + rnd() * h * (big ? .07 : .035) * (.4 + air), x = h * .1 + a * 1.2 + rnd() * (w - h * .2 - a * 2.4), y = top + h * .2 + rnd() * (h * .5), near = Math.abs(((x / sp) % 1) - .5) * sp;
     if (near < dr * 1.25 + a && y < top + dr + a + h * .12) continue; if (y + a > h * .9 || y - a < top + h * .1) continue;
     if (holes.some(o => Math.hypot(o[0] - x, o[1] - y) < (o[2] + a) * 1.3)) continue; holes.push([x, y, a]); }
   const sprig = x => { const y = top; return `<g transform="rotate(62 ${n1(x)} ${n1(y)}) translate(${n1(-h * .06)} ${n1(h * .06)})"><path d="M${n1(x)} ${n1(y)}V${n1(y - h * .17)}" stroke="#2f7d4f" stroke-width="${n1(h * .018)}"></path>` + [0, 1, 2].map(i => `<path d="M${n1(x)} ${n1(y - h * (.05 + i * .045))}q${(i % 2 ? -1 : 1) * n1(h * .035)} ${n1(-h * .06)} ${(i % 2 ? -1 : 1) * n1(h * .09)} ${n1(-h * .05)}q${(i % 2 ? 1 : -1) * n1(h * .02)} ${n1(h * .06)} ${(i % 2 ? 1 : -1) * n1(h * .09)} ${n1(h * .05)}Z" fill="#2f7d4f"></path>`).join('') + '</g>'; };
   return `<path d="${outline(0, 0, h, 1)}" fill="${crust}"></path><path d="M0 ${n1(h * .93)}H${w}V${h}H0Z" fill="${base}"></path><path d="${outline(h * .06, h * .065, h * .93, 1)}" fill="${crumb}"></path>`
     + holes.map(o => `<ellipse cx="${n1(o[0])}" cy="${n1(o[1])}" rx="${n1(o[2] * 1.2)}" ry="${n1(o[2])}" fill="${hole}"></ellipse>`).join('')
     + Array.from({ length: n }, (_, q) => { const x = sp * (q + .5), k = dr; return `<path d="M${n1(x - k)} ${n1(top)}a${n1(k)} ${n1(k)} 0 0 0 ${n1(2 * k)} 0Z" fill="${oil}"></path>`; }).join('')
-    + (herbs ? Array.from({ length: n - 1 }, (_, q) => q % 2 ? '' : sprig(sp * (q + 1))).join('') : '');
+    + (herbs ? Array.from({ length: n - 1 }, (_, q) => q % 2 || q / 2 >= sprigs ? '' : sprig(sp * (q + 1))).join('') : '');
 }
 const pic = (vw, vh, inner, st = {}) => `<svg viewBox="0 0 ${vw} ${vh}" role="img" aria-label="Focaccia cut through: tall, open crumb with a golden crust" style="${css({ display: 'block', width: '100%', height: 'auto', ...st })}">${inner}</svg>`;
 
@@ -166,13 +166,55 @@ function cDesk(t) {
     grid('minmax(0, 1fr) 520px', 72, [col(26, [h2(t, 'In the dough', 44), bigNums(t, 4, 40), chipsC(t), add(t, 'Add something')]), col(20, [h2(t, 'Recipe', 44), when(t), bar(t, 64), steps(t), sure(t)])], { padding: '64px 48px 48px' })];
 }
 
+/* ---------- D. Calm flow: C's colors, one idea per section, one spacing scale (8, 16, 32, section gap) ---------- */
+const REST = { turned: false, traits: [['Airiness', 47], ['Stretchiness', 50], ['Crispness', 53], ['Tanginess', 23], ['Richness', 49], ['Earthiness', 28]],
+  ing: [['Bread flour', '330 g'], ['Spelt', '58 g'], ['Water', '305 g'], ['Starter', '83 g'], ['Olive oil', '60 g'], ['Salt', '9 g'], ['Yeast', '0.9 g']],
+  mix: 'Stir <b>83 g</b> starter and <b>0.9 g</b> yeast into <b>305 g</b> lukewarm water. Add <b>330 g</b> bread flour, <b>58 g</b> spelt, <b>9 g</b> salt and <b>13 g</b> olive oil.' };
+const TURNED = { turned: true, traits: TRAITS, ing: ING.map(g => g.slice(1)), mix: STEPS[0][4] };
+const nb = x => x.replace(/(\d) (g|tsp|times)</g, '$1&nbsp;$2<');
+function calmDial(t, [name, v, was = v, st = ''], size) {
+  const pt = (x, r) => { const a = (135 + 2.7 * x) * Math.PI / 180; return `${n1(50 + r * Math.cos(a))} ${n1(50 + r * Math.sin(a))}`; };
+  const on = st === 'set', lo = Math.min(v, was), hi = Math.max(v, was);
+  const trail = st ? `<path d="M${pt(lo, 46)}A46 46 0 0 1 ${pt(hi, 46)}" fill="none" stroke="${on ? t.set : '#f2604a'}" stroke-width="4" stroke-linecap="round"></path>` : '';
+  return el('button', { border: 0, background: 'none', padding: 0, font: 'inherit', color: t.ink, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }, [
+    `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" style="display: block"><circle cx="50" cy="50" r="40" fill="${on ? t.set : t.idle}"></circle>${trail}<path d="M${pt(v, 29)}L${pt(v, 35)}" stroke="${on ? '#fff' : t.ink}" stroke-width="4" stroke-linecap="round"></path><text x="50" y="59.5" text-anchor="middle" font-size="27" font-weight="600" fill="${on ? '#fff' : t.ink}">${v}</text></svg>`,
+    el('span', { fontSize: 16, fontWeight: 500, lineHeight: 1.2 }, name)], `aria-label="${name}, ${v} of 100${st ? `, was ${was}` : ''}"`);
+}
+const link = (t, l, st = {}) => btn(t, l, { color: t.set, padding: 0, ...st });
+const headD = (t, pad) => div({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: `12px ${pad}px` }, [el('span', { fontSize: 18, fontWeight: 700 }, 'MetaBread'), div({ display: 'flex', gap: 24 }, [btn(t, 'Find', { padding: 0 }), btn(t, 'Saved', { padding: 0 })])]);
+const titleD = (t, s, size, sub) => div({ textAlign: 'center' }, [el('h1', { margin: 0, fontSize: size, lineHeight: 1, fontWeight: 700, letterSpacing: '-0.03em', color: t.set }, 'Focaccia'), el('p', { margin: '12px 0 0', fontSize: sub, lineHeight: 1.3, color: t.soft }, s.turned ? 'drifting toward ciabatta' : 'golden, dimpled, soft inside')]);
+const loafD = (t, s, w, h) => pic(w, h, slab(t, w, h, { n: 4, count: s.turned ? 24 : 18, air: s.turned ? .66 : .3, sprigs: 1, ...C }));
+const noteD = (t, s) => div({ textAlign: 'center' }, [el('p', { margin: '0 0 4px', fontSize: 17, lineHeight: 1.4, color: s.turned ? t.ink : t.soft }, s.turned ? 'More water, less spelt' : 'Drag a knob sideways'),
+  div({ display: 'flex', justifyContent: 'center', gap: 28 }, [...(s.turned ? ['Undo'] : []), 'More knobs', 'Surprise me'].map(l => link(t, l)))]);
+const headingD = (s, extra = '') => div({ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, marginBottom: 16 }, [h2(null, s, 28), extra]);
+const lineD = (t, kids, attr = '') => el('li', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 56, borderTop: `1px solid ${t.line}`, fontSize: 18 }, kids, attr);
+const inD = (t, s) => div({}, [headingD('What’s in it', link(t, '+ Add')), el('ul', { listStyle: 'none', margin: 0, padding: 0 }, [
+  ...s.ing.map(([n, now, was]) => lineD(t, [el('span', {}, n), el('span', { display: 'inline-flex', alignItems: 'center', gap: 12, whiteSpace: 'nowrap' }, [was ? el('span', { fontSize: 16, color: t.soft }, `was ${was}`) : '', was ? el('span', { width: 8, height: 8, borderRadius: 4, background: '#f2604a' }, '') : '', el('span', { fontWeight: 700, minWidth: 56, textAlign: 'right' }, now)])])),
+  lineD(t, [el('span', {}, 'Technique'), el('span', { color: t.soft, fontSize: 16 }, 'Fold, bake, hot stone')])])]);
+const recipeD = (t, s) => div({}, [headingD('Recipe', link(t, 'Open all steps')),
+  div({ fontSize: 18, fontWeight: 700, lineHeight: 1.4 }, 'Start 1:25 PM, eat 6:00 PM'), div({ fontSize: 16, color: t.soft, lineHeight: 1.4, marginBottom: 16 }, '4 h 35 min, about 25 min hands-on'),
+  div({ display: 'flex', gap: 2, marginBottom: 24 }, STEPS.map((x, i) => div({ flex: `${n1(Math.sqrt(x[2]) / tot * 100)} 1 0`, minWidth: 20, height: 32, background: x[3] === 'work' ? t.work : t[x[3]] + '99', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 600 }, String(i + 1))), 'role="img" aria-label="Timeline of the six steps below"'),
+  el('ol', { listStyle: 'none', margin: 0, padding: 0 }, STEPS.map((x, i) => el('li', { borderTop: `1px solid ${t.line}` }, [
+    el('button', { font: 'inherit', fontSize: 18, color: t.ink, background: 'none', border: 0, padding: 0, width: '100%', minHeight: 56, display: 'flex', alignItems: 'center', gap: 16, textAlign: 'left', cursor: 'pointer' }, [el('span', { width: 16, color: t.soft }, String(i + 1)), el('span', { flex: '1 1 0', fontWeight: i ? 400 : 700 }, x[0]), el('span', { fontSize: 16, color: t.soft, whiteSpace: 'nowrap' }, x[1])], `aria-expanded="${!i}"`),
+    i ? '' : el('p', { margin: '0 0 20px 32px', fontSize: 17, lineHeight: 1.55 }, nb(s.mix))]))),
+  btn(t, 'Start cooking', { background: t.set, color: '#fff', borderRadius: 26, minHeight: 52, padding: '0 28px', fontSize: 17, marginTop: 24, width: '100%' })]);
+const sureD = t => div({ textAlign: 'center' }, el('a', { color: t.soft, fontSize: 16, display: 'inline-flex', minHeight: 44, alignItems: 'center' }, 'How sure is this?', 'href="#sure"'));
+const dPhone = s => t => [headD(t, 24), div({ padding: '32px 24px 24px' }, [titleD(t, s, 56, 18), div({ marginTop: 24 }, loafD(t, s, 312, 118))]),
+  div({ padding: '32px 24px 0' }, [grid(eq(3), '28px 8px', s.traits.map(d => calmDial(t, d, 88))), div({ marginTop: 24 }, noteD(t, s))]),
+  div({ padding: '64px 24px 0' }, inD(t, s)), div({ padding: '72px 24px 32px' }, [recipeD(t, s), div({ marginTop: 32 }, sureD(t))])];
+const dDesk = s => t => [headD(t, 48), div({ width: 1008, margin: '0 auto', padding: '56px 0 48px' }, [
+  titleD(t, s, 96, 22), div({ width: 620, margin: '32px auto 0' }, loafD(t, s, 620, 196)),
+  grid(eq(6), 24, s.traits.map(d => calmDial(t, d, 112)), { marginTop: 72 }), div({ marginTop: 32 }, noteD(t, s)),
+  grid(eq(2), 112, [inD(t, s), recipeD(t, s)], { marginTop: 88, alignItems: 'start' }), div({ marginTop: 56 }, sureD(t))])];
+
+const CALM = [['Calm-phone', 'Calm flow, phone, as it opens', 'c', dPhone(REST), 360, 0], ['Calm-phone-turned', 'Calm flow, phone, airiness turned up', 'c', dPhone(TURNED), 360, 440], ['Calm-desktop', 'Calm flow, desktop, airiness turned up', 'c', dDesk(TURNED), 1280, 880]];
 const BOARDS = [
   ['Main', 'A. Worktop, phone', 'a', aPhone, 360], ['A-desktop', 'A. Worktop, desktop', 'a', aDesk, 1280],
   ['B-phone', 'B. Shelf, phone', 'b', bPhone, 360], ['B-desktop', 'B. Shelf, desktop', 'b', bDesk, 1280],
   ['C-phone', 'C. Cut paper, phone', 'c', cPhone, 360], ['C-desktop', 'C. Cut paper, desktop', 'c', cDesk, 1280]];
 const hFile = new URL('./heights.json', import.meta.url), H = existsSync(hFile) ? JSON.parse(readFileSync(hFile)) : {};
 const boards = {}, notes = {}; let y = 0;
-BOARDS.forEach(([f, title, k, fn, w], i) => {
+[...BOARDS, ...CALM].forEach(([f, title, k, fn, w, cx], i) => {
   const t = T[k], h = H[f] ?? 1600;
   writeFileSync(new URL(f + '.dc.html', out), `<!doctype html>
 <html lang="en">
@@ -200,9 +242,11 @@ renderVals() { return {}; }
 </body>
 </html>
 `);
+  if (cx !== undefined) { boards[f + '.dc.html'] = { x: cx, y: -Math.max(...CALM.map(c => H[c[0]] ?? 1600)) - 480, w, h, title }; return; }
   boards[f + '.dc.html'] = { x: i % 2 ? 440 : 0, y, w, h, title };
   if (i % 2 === 0) notes['t' + k] = { x: 0, y: y - 240, text: title.split(',')[0], kind: 'title1', maxW: 1720 };
   if (i % 2) y += Math.max(h, H[BOARDS[i - 1][0]] ?? 1600) + 420;
 });
+notes.calm = { x: 0, y: boards['Calm-phone.dc.html'].y - 240, text: 'Calm flow, in cobalt and coral', kind: 'title1', maxW: 2160 };
 const cf = new URL('canvas.json', out), at = existsSync(cf) ? JSON.parse(readFileSync(cf)).createdOnFiles.at : new Date().toISOString().slice(0, 19) + 'Z';
-writeFileSync(cf, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at }, title: 'MetaBread main screen', launch: { view: 'canvas' }, pages: [], boards, order: BOARDS.map(b => b[0] + '.dc.html'), notes, designSystems: [] }, null, 1));
+writeFileSync(cf, JSON.stringify({ v: 3, createdOnFiles: { v: 1, at }, title: 'MetaBread main screen', launch: { view: 'canvas' }, pages: [], boards, order: [...BOARDS, ...CALM].map(b => b[0] + '.dc.html'), notes, designSystems: [] }, null, 1));
