@@ -1,0 +1,88 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T22:42:58Z"
+ },
+ "title": "MetaBread main screen",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 360,
+   "h": 2586,
+   "title": "A. Worktop, phone"
+  },
+  "A-desktop.dc.html": {
+   "x": 440,
+   "y": 0,
+   "w": 1280,
+   "h": 1216,
+   "title": "A. Worktop, desktop"
+  },
+  "B-phone.dc.html": {
+   "x": 0,
+   "y": 3006,
+   "w": 360,
+   "h": 2424,
+   "title": "B. Shelf, phone"
+  },
+  "B-desktop.dc.html": {
+   "x": 440,
+   "y": 3006,
+   "w": 1280,
+   "h": 1254,
+   "title": "B. Shelf, desktop"
+  },
+  "C-phone.dc.html": {
+   "x": 0,
+   "y": 5850,
+   "w": 360,
+   "h": 2840,
+   "title": "C. Cut paper, phone"
+  },
+  "C-desktop.dc.html": {
+   "x": 440,
+   "y": 5850,
+   "w": 1280,
+   "h": 1584,
+   "title": "C. Cut paper, desktop"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A-desktop.dc.html",
+  "B-phone.dc.html",
+  "B-desktop.dc.html",
+  "C-phone.dc.html",
+  "C-desktop.dc.html"
+ ],
+ "notes": {
+  "ta": {
+   "x": 0,
+   "y": -240,
+   "text": "A. Worktop",
+   "kind": "title1",
+   "maxW": 1720
+  },
+  "tb": {
+   "x": 0,
+   "y": 2766,
+   "text": "B. Shelf",
+   "kind": "title1",
+   "maxW": 1720
+  },
+  "tc": {
+   "x": 0,
+   "y": 5610,
+   "text": "C. Cut paper",
+   "kind": "title1",
+   "maxW": 1720
+  }
+ },
+ "designSystems": []
+}
