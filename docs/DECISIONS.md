@@ -15,4 +15,4 @@
 - **Knobs and foods approved by Van.** Added smokiness, silkiness and thickness; renamed crust to browning and ease to forgiveness. 28 landmarks.
 - **The site is MetaRecipes, with MetaBread as its first part.** Van's idea. This replaces the prompt's `/metabread/` address with `/metarecipes/`. Only MetaBread is in scope to build. Single ingredients such as potato or egg would be views across all parts, not parts of their own.
 - **Later parts chosen by Van:** beer, wine, cheese, ferments, soups and sauces, chocolate, ice cream. Not in current scope.
-- **Hosting follows Van's KLADG and sighlo setup:** GitHub Actions publishes only the built folder. Custom domain still open.
+- **Hosting follows Van's KLADG and sighlo setup:** GitHub Actions publishes only the built folder. Address: `thealetree.github.io/metarecipes`, no custom domain for now.

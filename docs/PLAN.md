@@ -207,7 +207,7 @@ Work in this order, committing each:
 ## Stage 5: Finish
 WCAG 2.2 AA pass, installable offline app, README, CONTRIBUTING, MIT and CC BY 4.0 licenses, and a GitHub Actions workflow for checks, tests, build and Pages deploy. The workflow is written but not pushed until Van approves.
 
-**Hosting,** matching Van's KLADG and sighlo repos: push to `main`, GitHub Actions builds with `npm ci`, and only the built `dist` folder is published. Type checks and tests must pass first. The base path is one setting: `/metarecipes/` on `thealetree.github.io`, or `/` with a `public/CNAME` file on a custom domain. Choose the domain before launch, because browsers tie saved recipes to the site's address. Name browser storage `metarecipes-*`, since Van's other `thealetree.github.io` sites share that address. Turn on enforced HTTPS.
+**Hosting,** matching Van's KLADG and sighlo repos: push to `main`, GitHub Actions builds with `npm ci`, and only the built `dist` folder is published. Type checks and tests must pass first. The address is `https://thealetree.github.io/metarecipes/`, so the base path is `/metarecipes/`. It stays one setting, in case a custom domain comes later. Browsers tie saved recipes to the site's address, so a later move needs a prompt to export and re-import them. Name browser storage `metarecipes-*`, since Van's other `thealetree.github.io` sites share that address. Turn on enforced HTTPS.
 
 ## Three riskiest assumptions
 1. **One trait model can describe noodles and cake alike.** Tested in stage 2 with five very different foods.
