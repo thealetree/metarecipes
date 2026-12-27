@@ -170,7 +170,7 @@ Before writing formulas, collect sources for the five landmarks, the main trait 
 **Five landmarks:** egg noodles, focaccia, bagels, pancakes, shortcrust. If one model can't hold them, I report what broke before patching around it.
 
 ### MetaRecipes is the site, MetaBread is its first part
-Decided Dec 27 2026. Beer, wine, cheese and others may follow. None are being built now, and the app never shows empty or "coming soon" sections.
+Decided Dec 27 2026. None of the later parts are being built now, and the app never shows empty or "coming soon" sections.
 - **One site, one app.** The repository and web address are `metarecipes`. Shared links start with their part, such as `/metarecipes/#bread/...`.
 - **MetaBread opens directly** while it is the only part. Its name stays in the header. A way to switch parts appears only when a second one exists.
 - **Saved recipes, pantry, units, install name and offline storage belong to MetaRecipes,** so later parts share them.
@@ -180,7 +180,9 @@ Decided Dec 27 2026. Beer, wine, cheese and others may follow. None are being bu
 - **Shared knob names keep one meaning** across packs. A pack may add its own.
 - **A pack can bring its own steps, safety rules and timescale,** from minutes to months.
 
-Single ingredients are a view across all packs, not packs of their own.
+**Later parts, chosen by Van:** beer, wine, cheese, ferments (kimchi, pickles, miso), soups and sauces, chocolate, ice cream. Beer is the suggested second part, because it shares grain, malt, yeast and fermentation with bread.
+
+**Ingredient pages, also later:** potato, egg, corn and others. These are views across all packs, not packs of their own.
 
 ## Stage 3: Main screen
 - Build the approved design for five landmarks: dials, toggles, locks, live name, timeline, recipe, undo, redo, reset, surprise me.
@@ -204,6 +206,8 @@ Work in this order, committing each:
 
 ## Stage 5: Finish
 WCAG 2.2 AA pass, installable offline app, README, CONTRIBUTING, MIT and CC BY 4.0 licenses, and a GitHub Actions workflow for checks, tests, build and Pages deploy. The workflow is written but not pushed until Van approves.
+
+**Hosting,** matching Van's KLADG and sighlo repos: push to `main`, GitHub Actions builds with `npm ci`, and only the built `dist` folder is published. Type checks and tests must pass first. The base path is one setting: `/metarecipes/` on `thealetree.github.io`, or `/` with a `public/CNAME` file on a custom domain. Choose the domain before launch, because browsers tie saved recipes to the site's address. Name browser storage `metarecipes-*`, since Van's other `thealetree.github.io` sites share that address. Turn on enforced HTTPS.
 
 ## Three riskiest assumptions
 1. **One trait model can describe noodles and cake alike.** Tested in stage 2 with five very different foods.
