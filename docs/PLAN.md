@@ -1,4 +1,4 @@
-# MetaBread: full build plan, look first
+# MetaRecipes, starting with MetaBread: full build plan, look first
 
 ## Context
 `metabread-prompt.md` asks for one continuous flour-recipe space as an open-source static app. Two single-food prototypes exist (`noodle-lab.html`, `focaccia-lab.html`). Their behavior is good. Their look (full-width color bands, 12–13 sliders always visible) is not what Van wants.
@@ -169,8 +169,11 @@ Before writing formulas, collect sources for the five landmarks, the main trait 
 
 **Five landmarks:** egg noodles, focaccia, bagels, pancakes, shortcrust. If one model can't hold them, I report what broke before patching around it.
 
-### Room for MetaRecipes (future, not being built)
-Van's idea: MetaBread becomes one part of a MetaRecipes app, beside packs such as beer, wine and cheese, plus pages for single ingredients such as potato, egg and corn. Only these cheap choices are made now:
+### MetaRecipes is the site, MetaBread is its first part
+Decided Dec 27 2026. Beer, wine, cheese and others may follow. None are being built now, and the app never shows empty or "coming soon" sections.
+- **One site, one app.** The repository and web address are `metarecipes`. Shared links start with their part, such as `/metarecipes/#bread/...`.
+- **MetaBread opens directly** while it is the only part. Its name stays in the header. A way to switch parts appears only when a second one exists.
+- **Saved recipes, pantry, units, install name and offline storage belong to MetaRecipes,** so later parts share them.
 - **Ids carry their pack,** such as `bread:knead`, so packs and shared links never collide.
 - **Ingredients live in one shared library,** outside `packs/bread/`, described by composition.
 - **A finished recipe can be an ingredient.** Its result has a composition too, so beer can go in bread and cheese on pizza.
@@ -212,7 +215,7 @@ Trait scores remain estimates, and only real baking can confirm them.
 ## Verification
 - **Stage 1:** render every mockup headlessly at 360 and 1280 px, in both themes for the chosen direction. Check contrast, clipping and target size.
 - **Engine:** the prompt's tests 1–6 in Vitest, including ten thousand random states from a fixed seed.
-- **App:** the prompt's test 7 in Playwright at 360, 768 and 1280 px: keyboard only, offline reload, shared link, and reload from `/metabread/`. Add automated accessibility checks.
+- **App:** the prompt's test 7 in Playwright at 360, 768 and 1280 px: keyboard only, offline reload, shared link, and reload from `/metarecipes/`. Add automated accessibility checks.
 - **Limits:** the build fails above 200 KB of compressed JavaScript. Dragging is profiled with a slowed CPU; a real phone check is still needed to confirm 60 fps.
 - All testing is headless. No windows, tabs or focus changes on Van's Mac.
 
