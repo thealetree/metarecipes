@@ -1,0 +1,13 @@
+{
+  "name": "metarecipes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit && node tests/imports.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

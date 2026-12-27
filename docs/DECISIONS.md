@@ -16,3 +16,12 @@
 - **The site is MetaRecipes, with MetaBread as its first part.** Van's idea. This replaces the prompt's `/metabread/` address with `/metarecipes/`. Only MetaBread is in scope to build. Single ingredients such as potato or egg would be views across all parts, not parts of their own.
 - **Later parts chosen by Van:** beer, wine, cheese, ferments, soups and sauces, chocolate, ice cream. Not in current scope.
 - **Hosting follows Van's KLADG and sighlo setup:** GitHub Actions publishes only the built folder. Address: `thealetree.github.io/metarecipes`, no custom domain for now.
+
+## Dec 27 2026: engine results
+- **One model holds all five foods.** Every knob is one formula for every food; nothing tests for a food, source or surface by name. The formulas were tuned while looking at these same five foods, so the next 23 are the first fair test.
+- **What broke and how it was fixed:** flakiness fell from 43 to 0 where butter switches from rubbed in to mixed (now blends smoothly, with a test); topping oil weakened the gluten inside; oil and seeds could vanish from boiled food; a Dutch oven on an indoor burner was given coals.
+- **Special cases that remain:** the written method switches at two points (rubbed or mixed, dough or batter), and a pastry case bakes 13.5 minutes longer because the beans shield it.
+- **Cook time is worked out, not a control.** It follows from thickness, temperature and how dark, so no setting can leave the middle raw.
+- **Egg or milk dough stays out of the fridge two hours at most,** even over a lock. This is a cautious reading of FDA advice.
+- **Left for stage 4, when a food needs them:** preferments, creaming, whipped eggs, extruding, other flours, add-ins, and scaling by pan.
+- **Speed:** a knob turn takes about 10 ms on a Mac and suggestions nearly a second. Both should run off the main thread in the app.

@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { change, copy, settle } from '../../../packages/engine/src/index.ts';
+import { bread, SOURCES, SURFACES, write } from '../src/index.ts';
+import { foods, mend, steps } from './help.ts';
+
+describe('heat', () => {
+  const pairs = Object.keys(SOURCES).flatMap(source => Object.keys(SURFACES).map(surface => ({ source, surface })));
+  it.each(foods)('$l.name works on every heat, or is refused with a fix that works', ({ s }) => {
+    let fine = 0;
+    for (const { source, surface } of pairs) {
+      const t = copy(s);
+      Object.assign(t.pick, s.on['bread:boil'] ? { source, surface, burner: source, pot: surface } : { source, surface });
+      const u = settle(bread, t).state;
+      if (!bread.problem(u)) fine++;
+      const ok = mend(u), T = ok.on['bread:bake'] ? ok.amount['bread:bake']! : ok.on['bread:griddle'] ? ok.amount['bread:griddle']! : null;
+      steps(ok);
+      const src = SOURCES[ok.pick['source'] as keyof typeof SOURCES], top = SURFACES[ok.pick['surface'] as keyof typeof SURFACES];
+      if (T) { expect(T).toBeGreaterThanOrEqual(src.min - 1e-6); expect(T).toBeLessThanOrEqual(src.max + 1e-6); if (!('plate' in src)) expect(T, `${source} ${surface}`).toBeLessThanOrEqual(top.maxF + 1e-6); }
+      const words = write(ok).flatMap(x => x.safety).join(' ');
+      if ('outdoors' in src && T) expect(words).toMatch(/carbon monoxide/);
+      const heat = write(ok).find(x => x.id === 'heat')!.text;
+      if (/on the lid/.test(heat)) expect('embers' in src).toBe(true);
+      if (ok.on['bread:boil'] || ok.on['bread:steam']) expect(['slab', 'case']).not.toContain(ok.pick['form']);
+      if (surface === 'rock' && ok.pick['surface'] === 'rock' && T && !('plate' in src)) expect(words).toMatch(/burst/);
+    }
+    expect(fine).toBeGreaterThan(0);
+  });
+  it('refuses bagels with no pot', () => {
+    const s = copy(foods[2]!.s); s.pick['burner'] = 'none';
+    expect(bread.problem(s)?.text).toMatch(/pot/);
+  });
+  it('sets a fan oven 25 degrees lower', () => {
+    const s = copy(foods[1]!.s); s.pick['source'] = 'convection';
+    expect(write(s).find(x => x.id === 'heat')!.text).toMatch(/450°F/);
+  });
+  it('changing one amount directly keeps its value', () => {
+    expect(change(bread, foods[1]!.s, 'bread:water', 70).state.amount['bread:water']).toBe(70);
+  });
+  it('never offers coals on a lid indoors', () => {
+    const s = copy(foods[4]!.s); Object.assign(s.pick, { source: 'electric', surface: 'dutchOven' });
+    expect(bread.problem(s)?.fix.pick?.['source']).toBe('home');
+  });
+});
