@@ -8,4 +8,6 @@
 - **Amounts are percent of total flour, including flour in the starter.** The prototypes used two different definitions.
 - **Prototypes moved unchanged to `prototype/`,** where the prompt expects them.
 - **Cobalt and coral** (direction C's colors) chosen by Van after round 1.
-- **Calmer flow requested by Van:** round 1 felt cluttered. The redraw uses one idea per section and one spacing scale, and shows details on tap. Layout not yet approved.
+- **Calmer flow requested by Van:** round 1 felt cluttered. The redraw uses one idea per section and one spacing scale, and shows details on tap. Approved by Van.
+- **Recipes stay correctable while cooking.** Requested by Van. A wrong amount becomes a fixed fact and the remaining steps rebalance around it. See "Live correction while cooking" in `PLAN.md`.
+- **On desktop the recipe sits below the knobs,** not beside them as the prompt asked, as part of the approved calm flow.

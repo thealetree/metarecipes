@@ -106,6 +106,23 @@ The sixteen in the prompt. Each is a smooth 0–100 function built from shared i
 - **Safety beats locks:** each override returns a reason that the interface must show.
 - **Speed:** calculate time from numbers only. The prototype rebuilds the whole recipe text at every solver step. Move to a worker if measurements require it.
 
+### Live correction while cooking (added by Van, Dec 27 2026)
+The recipe stays adjustable from first ingredient to last step. If too much or too little goes in, the person taps that amount, enters what really happened, and the rest rebalances.
+
+- **What's done is fixed.** A cooking session records the actual amounts, times and temperatures so far. An ingredient already in can go up but never down, and a finished step can't be undone. These are hard limits for the solver.
+- **Only what's left can move:** ingredients not yet added, more of those already in, and later rests, shaping and cooking.
+- **Up to three choices, never a silent change.** Usually *match it* (scale the rest for the same food, slightly bigger) and *leave it* (keep the batch and show how the result shifts). Each states what to add and what changes.
+- **Too little** is a simple top-up while it can still be mixed in. Later, the engine offers what still works, or says plainly that nothing does.
+- **Slips in time and temperature count too,** such as a rise that ran long or an oven that ran cool.
+- **Limits still apply:** food safety, and whether a bigger batch fits the pan.
+- The original recipe is kept, so a slip can be undone or saved as a new version.
+
+```ts
+type Session = { recipe: State; step: number; actual: { id: ControlId; amount: number; atStep: number }[] }
+```
+
+**Tests:** for every landmark, over- and under-pour each ingredient at each step. No choice may ask to remove something already in, change a finished step, or break a safety rule. "Match it" must bring hydration, salt and fat ratios back to within 2 percent, or say why it can't.
+
 ### Steps
 Each technique is a module with prerequisites, inputs, duration range, look-or-feel cue and safety notes. The compiler orders them. A state that can't work returns one plain sentence and the smallest fix.
 
@@ -125,7 +142,7 @@ Work in this order, committing each:
 2. Pantry and the most useful missing item.
 3. Toggle suggestions in the interface.
 4. Recipe scaling, grams/ounces/volume, °F/°C, allergens, "eat at" planning.
-5. Cook mode with timers and screen wake lock.
+5. Cook mode with timers, screen wake lock and live correction.
 6. IndexedDB saving, JSON import and export, bake log and taste adjustments.
 7. Share links that store actual recipe values under fixed, append-only ids, with a version number. The recipe in an old link survives later model changes.
 
