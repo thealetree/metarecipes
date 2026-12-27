@@ -92,7 +92,8 @@ type State = {
 - **Raising and flavor:** yeast, starter, baking powder, baking soda, salt, acid, malt, seeds, herbs, add-ins.
 - **Techniques:** autolyse, fold, knead, laminate, rest, cold proof, preferment, scald, cream, whip eggs, sheet, extrude, shape.
 - **Cooking:** bake, boil, steam, griddle, deep fry, pan fry, each with temperature and time. Boil then bake means both are on.
-- **Conditions and tools:** stone, Dutch oven, pan type and rated temperature, mixer, kitchen temperature, altitude, time available.
+- **Heat:** source and surface, described below.
+- **Conditions and tools:** pan size and rated temperature, mixer, kitchen temperature, altitude, time available.
 
 ### Traits
 The sixteen in the prompt. Each is a smooth 0–100 function built from shared intermediate values (gluten strength, dough wetness, fermentation, gas, fat shortening, browning, surface dryness), not a formula per food. The six shown are those with the most room to move now, with some stickiness so dials don't swap mid-use.
@@ -105,6 +106,36 @@ The sixteen in the prompt. Each is a smooth 0–100 function built from shared i
 - **Suggestions:** a small beam search over one or two toggles, scored by gain, added time and effort, returning up to three. It never applies them.
 - **Safety beats locks:** each override returns a reason that the interface must show.
 - **Speed:** calculate time from numbers only. The prototype rebuilds the whole recipe text at every solver step. Move to a worker if measurements require it.
+
+### Heat source (added by Van, Dec 27 2026)
+Heat is a variable like any ingredient. Three separate choices combine: **source** (where the heat comes from), **surface** (what the food sits on or in), and **method** (bake, boil, griddle and so on).
+
+- **Sources:** home oven, convection oven, toaster oven, air fryer, pizza oven, gas, electric or induction stovetop, electric griddle, grill, campfire flame, coals, camp stove.
+- **Surfaces:** hot rock, baking stone or steel, cast iron, sheet pan, metal pan, ceramic or glass dish, Dutch oven, pot, steamer, grill grate, directly on coals.
+
+**The engine never branches on a source's name.** Each source and surface is data with the same properties, so adding one means adding a row:
+
+| Property | Why it matters |
+|---|---|
+| Temperature range, and how precisely it can be set | A campfire has no dial |
+| Heat from below, above and moving air | Drives bottom crust, top browning and drying |
+| Heat storage and recovery | A thick rock or cast iron stays hot when dough lands |
+| Steam kept in | Affects rise and crust |
+| Evenness | Decides whether to turn or flip |
+| Usable size | A toaster oven limits batch and height |
+| Warm-up time | Counts toward time available |
+| Smoke | Adds flavor |
+
+**What changes in the recipe:** thickness, water, batch size, temperature, time, flipping or turning, covering, preheating and doneness cues.
+- With no thermostat, steps lead with what to look and feel for, use wider time ranges, and give a simple heat test.
+- If a food can't work on the chosen heat, the app says why and gives the smallest change, such as a lid, a thinner shape or a pot for boiling.
+- Switching heat keeps the food's traits as close as it can and shows what shifted.
+- The source is a toggle, so the solver may suggest another but never switches it silently. The pantry remembers which ones a person has.
+- Live correction covers heat too: fire too hot, bottom browning too fast, oven running cool.
+
+**Safety rules to check against official sources before writing:** rocks that can burst when heated, charcoal and fuel stoves used indoors, glass or ceramic on direct flame, pan ratings, and clearance from toaster-oven elements.
+
+**Tests:** run each of the five landmarks on every source and surface pairing. Each must give a makeable recipe within the equipment's limits, or a clear refusal with a fix.
 
 ### Live correction while cooking (added by Van, Dec 27 2026)
 The recipe stays adjustable from first ingredient to last step. If too much or too little goes in, the person taps that amount, enters what really happened, and the rest rebalances.

@@ -11,3 +11,4 @@
 - **Calmer flow requested by Van:** round 1 felt cluttered. The redraw uses one idea per section and one spacing scale, and shows details on tap. Approved by Van.
 - **Recipes stay correctable while cooking.** Requested by Van. A wrong amount becomes a fixed fact and the remaining steps rebalance around it. See "Live correction while cooking" in `PLAN.md`.
 - **On desktop the recipe sits below the knobs,** not beside them as the prompt asked, as part of the approved calm flow.
+- **Heat source is a variable.** Requested by Van: hot rock, campfire, cast iron, ovens of all kinds. Sources and surfaces are data rows with shared physical properties, so the engine has no special case per source.
