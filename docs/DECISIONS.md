@@ -1,0 +1,9 @@
+# Decisions
+
+## 2026-12-27
+- **Look before engine.** Van chose to settle the main screen design first. The prompt's order was engine first.
+- **No skeuomorphism.** Minimalist, abstracted Scandinavian kitchen: clean, crisp, colorful. Knobs are flat round dials with precise behavior, not drawings of hardware.
+- **Three directions in round 1,** each with its own color pair, so color is judged in place.
+- **Solid for the UI layer.** It updates only the values that changed, which suits live dragging.
+- **Amounts are percent of total flour, including flour in the starter.** The prototypes used two different definitions.
+- **Prototypes moved unchanged to `prototype/`,** where the prompt expects them.

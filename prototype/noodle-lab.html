@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Noodle lab</title>
+<meta name="claude:search" content="Interactive sourdough noodle recipe calculator. Turn knobs for time available, stretchiness, chewiness, tanginess and more, or move ingredient sliders, and everything else adjusts along with a drawing of the noodles, a timeline and step-by-step amounts. Yellow and red noodle-shop look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Rubik:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--seg:60px;--disp:Rubik;--bg:light-dark(#fffdf6,#24121c);--ink:light-dark(#2b1322,#ffeec9);--field:light-dark(#ffc83d,#5a1730);--fink:light-dark(#2b1322,#ffeec9);--acc:light-dark(#b81627,#ff8a7a);--accink:light-dark(#fff,#2b1322);--line:light-dark(#dccfb8,#5b3a4b);--track:light-dark(#e09f12,#83304c);--dial:light-dark(#b81627,#ffc83d);--cap:light-dark(#2b1322,#ffeec9);--capink:light-dark(#fff,#2b1322)}
+*{box-sizing:border-box;min-width:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:var(--disp),system-ui,sans-serif;line-height:1.05;margin:0}h1{font-size:clamp(32px,6vw,52px)}h2{font-size:28px;margin-bottom:12px}
+.band{padding:28px max(16px,calc((100vw - 1180px)/2))}.field{background:var(--field);color:var(--fink)}
+p{max-width:68ch;margin:8px 0}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 14px;border:2px solid currentColor;border-radius:22px;background:none;color:inherit;cursor:pointer}
+button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.time{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 6px}.time div{flex:1 1 var(--seg,74px);padding:8px;border-radius:8px;color:#1c1420;font-size:14px;line-height:1.25}.time b{display:block;font-size:17px}
+.play{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center;padding-top:8px}
+.play svg.pic{width:100%;display:block}
+.knobs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;justify-items:center}
+.k{text-align:center;font-weight:600;font-size:14px;line-height:1.2}
+.dial{width:84px;height:84px;margin:0 auto 4px;touch-action:none;cursor:grab;border-radius:50%;user-select:none;-webkit-user-select:none}.dial svg{display:block;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.msg{min-height:3em;font-size:15px;margin-bottom:0}
+.sl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 40px}
+.s{display:grid;grid-template-columns:1fr auto 44px;align-items:center;column-gap:10px;border-top:1px solid var(--line);padding:8px 0}
+.s label{font-weight:600}.s output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.s i{font-style:normal;color:var(--acc);font-size:14px;margin-right:6px}
+.s input{grid-column:1/3;width:100%;height:36px;margin:0;accent-color:var(--acc)}
+.s button{grid-row:1/3;grid-column:3;width:44px;padding:0;border:0;border-radius:10px}.s button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.out{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px}
+.ing{list-style:none;padding:0;margin:0}.ing li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:8px 0;align-items:baseline}.ing b{font:700 24px var(--disp),sans-serif;white-space:nowrap}
+ol{margin:0;padding-left:22px}ol li{padding:0 0 14px 4px}.warn{background:var(--acc);color:var(--accink);padding:12px 16px;border-radius:10px;font-weight:600}.warn:empty{display:none}
+select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+@media(max-width:760px){.play,.out,.sl{grid-template-columns:minmax(0,1fr)}.band{padding-block:22px}}
+.tk{grid-column:1/-1;display:flex;align-items:center;gap:14px;justify-self:stretch;justify-content:center}.tk .dial{width:104px;height:104px;margin:0;flex:none}.tk b{font-size:18px}.tk p{margin:2px 0 0;font-size:15px;max-width:15em}
+</style></head><body>
+<header class="band field"><h1>Noodle lab</h1><div class="time" id="time"></div><b id="total"></b>
+<div class="play"><svg class="pic" id="pic" viewBox="40 20 540 375" role="img" aria-label="Noodles lifted from a red bowl, changing with the settings"></svg><div><div class="knobs" id="knobs"></div><p class="msg" id="msg" aria-live="polite"></p></div></div>
+<div class="row" id="presets"></div></header>
+<section class="band"><h2>Sliders</h2>
+<div class="row" style="margin:0 0 14px;align-items:center"><label for="style"><b>Your starter</b></label><select id="style"><option value="stiff">Stiff rye, 60% rye 40% water</option><option value="equal">Equal parts bread flour and water</option></select><button id="undo">Undo</button></div>
+<div class="sl" id="sliders"></div></section>
+<section class="band" id="rec"><p class="warn" id="warn"></p><div class="out" id="recipe"><div><h2>Ingredients</h2><ul class="ing" id="ing"></ul></div><div><h2>Steps</h2><ol id="steps"></ol></div></div><div class="row"><button id="copy">Copy recipe</button></div></section>
+<footer class="band field"><h2>How far to trust it</h2><p>The baking arithmetic is exact: water already in your starter and eggs is counted. The knob scores are my own estimates of how flour, water, time and acid behave, not lab measurements or a tested recipe. Trust the dough, and lock what you like. Spelt is assumed to be whole grain.</p></footer>
+<script>{
+const KEY='noodle-lab-1', pc=v=>`${v}%`;
+const PARAMS=[
+ {k:'serv',n:'Servings',min:1,max:8,step:1,d:2,f:v=>v},
+ {k:'spelt',n:'Spelt share of flour',min:0,max:100,step:5,d:25,f:pc,solve:1},
+ {k:'rye',n:'Extra rye share',min:0,max:50,step:5,d:0,f:pc,solve:1},
+ {k:'starter',n:'Starter per 100 g flour',min:0,max:90,step:1,d:47,f:v=>v+' g',solve:1},
+ {k:'hyd',n:'Total hydration',min:42,max:60,step:.5,d:48,f:pc,solve:1},
+ {k:'egg',n:'Egg per 100 g flour',min:0,max:60,step:5,d:0,f:v=>v?v+' g':'none'},
+ {k:'salt',n:'Salt',min:0,max:3,step:.1,d:1.5,f:pc},
+ {k:'knead',n:'Kneading',min:2,max:15,step:1,d:7,f:v=>v+' min',solve:1},
+ {k:'rest',n:'Rest time',min:.5,max:24,log:1,d:.5,f:v=>dur(v*60),solve:1},
+ {k:'temp',n:'Rest temperature',min:38,max:80,step:1,d:70,f:v=>v+'°F'},
+ {k:'thick',n:'Rolled thickness',min:1,max:4,step:.1,d:1.5,f:v=>v.toFixed(1)+' mm',solve:1},
+ {k:'width',n:'Noodle width',min:2,max:20,step:1,d:5,f:v=>v+' mm'}];
+const METAS=[{k:'stretch',n:'Stretchiness'},{k:'chew',n:'Chewiness'},{k:'tang',n:'Tanginess'},{k:'earth',n:'Earthiness'},{k:'silk',n:'Silkiness'},{k:'ease',n:'Easy to roll'}];
+const HINT='Drag a knob up or down. Sliders marked ▲ or ▼ moved to follow. Lock any slider to hold it still.';
+const PRESETS=[['Tonight',{},'Your 120 g bread flour and 40 g spelt mix, no eggs.'],
+ ['Pull-y and long',{spelt:10,starter:25,hyd:53,rest:2,knead:9,thick:2,width:4},'High gluten, wetter dough and a longer rest.'],
+ ['Sour overnight',{spelt:20,starter:75,hyd:49,rest:18,temp:38,thick:1.6},'Lots of starter and a long, cold rest.'],
+ ['Rustic farmhouse',{spelt:60,rye:10,starter:45,hyd:50.5,knead:5,thick:2.2,width:12},'Wide and nutty. Handle it gently.'],
+ ['Egg ribbons',{spelt:0,egg:60,starter:47,hyd:57,knead:8,width:8},'Closer to egg pasta.']];
+const SF=s=>s==='stiff'?.6:.5;
+function mix(p){ // everything per 100 g added flour
+  const sf=p.starter*SF(p.style), F=100+sf, sr=p.style==='stiff'?sf:0;
+  const rye=(p.rye+sr)/F, spelt=p.spelt/F, sw=p.starter-sf, ew=p.egg*.75;
+  return {F,rye,spelt,bread:1-rye-spelt,sw,ew,water:p.hyd/100*F-sw-ew};
+}
+const ideal=p=>{const x=mix(p);return 3*x.spelt+8*x.rye}, kbest=p=>9-4*mix(p).spelt;
+const feel=p=>p.hyd-ideal(p)-p.egg/12; // eggs bring fat and protein, so the dough feels drier
+const ferm=p=>1-Math.exp(-p.rest*2**((p.temp-75)/13)/6);
+const sq=x=>100/(1+Math.exp(-4.6*(x-.5)));
+function metas(p){
+  const x=mix(p), h=(feel(p)-42)/16, f=ferm(p), r=Math.log(p.rest/.25)/Math.log(96), t=(p.thick-1)/3, e=p.egg/60;
+  const kb=kbest(p), D=1-.7*((p.knead-kb)/kb)**2*(p.knead>kb?1+2*x.spelt:1), G=(x.bread+.55*x.spelt+.05*x.rye)*Math.max(D,.15);
+  return {stretch:sq(-.2+.7*G+.45*h+.35*r+.1*x.spelt-.45*f*p.starter/90-.05*p.salt),
+   chew:sq(-.12+.85*G+.35*t-.3*h+.07*p.salt+.1*e),
+   tang:sq(-.1+(p.starter/90)*(.55+1.1*f)+.3*x.rye-.08*e),
+   earth:sq(-.05+.75*x.spelt+1.35*x.rye+.1*f*p.starter/90),
+   silk:sq(.62-.9*x.rye-.45*x.spelt+.35*e+.25*h-.3*t),
+   ease:sq(.55+.3*G+.25*r+.12*t-.9*x.rye-1.6*(h-.35)**2-.3*f*p.starter/90)};
+}
+function bounds(p,k){const d=PARAMS.find(d=>d.k===k);let hi=d.max;
+  if(k==='rest'&&p.egg>0&&p.temp>40)hi=2; if(k==='spelt')hi=100-p.rye; return [d.min,hi]}
+function couple(p,k,b,free){
+  if(k==='spelt'||k==='rye'){const o=k==='rye'?'spelt':'rye';if(p.spelt+p.rye>100){if(free(o))p[o]=100-p[k];else p[k]=100-p[o]}}
+  if(['spelt','rye','starter'].includes(k)){if(free('hyd'))p.hyd=b.hyd+ideal(p)-ideal(b);if(free('knead'))p.knead=b.knead*kbest(p)/kbest(b)}
+  if(k==='egg'&&free('hyd'))p.hyd=b.hyd+(p.egg-b.egg)*.12;
+  if(k==='temp'&&free('rest'))p.rest=b.rest*2**((b.temp-p.temp)/13);
+}
+const TMIN=45,TMAX=1500;
+// fill the time available with resting, chilled when it gets long
+function fitTime(p,T,free){
+  if(!free('rest'))return p;let best=null;
+  for(let v=.5;v<=24;v+=v<2?.25:v<8?.5:1){const q={...p,rest:v};if(free('temp'))q.temp=v>6?38:v<=2&&p.temp<=45?70:p.temp;limits(q,null);
+    if(!best||mins(q)<=T+2)best=q}
+  return best;
+}
+function limits(p,k){ // hard rules, which win over locks
+  if(p.spelt+p.rye>100)p.rye=100-p.spelt;
+  if(p.egg>0&&p.rest>2&&p.temp>40){if(k==='temp')p.rest=2;else p.temp=38}
+  for(const d of PARAMS)p[d.k]=Math.min(d.max,Math.max(d.min,p[d.k]));
+  const x=mix(p);if(x.water<0)p.hyd=Math.min(60,Math.ceil((x.sw+x.ew)/x.F*200)/2);
+  return p;
+}
+function recipe(p){
+  const q=p.serv*.8, x=mix(p), g=v=>Math.round(v*q)+' g', wat=Math.max(0,x.water)*q, salt=p.salt/100*x.F*q;
+  const fl=[['bread flour',100-p.spelt-p.rye],['spelt',p.spelt],['rye',p.rye]].filter(a=>a[1]>0), B=s=>`<b>${s}</b>`;
+  const boil=.8+.9*p.thick+.1*p.thick**2, lo=Math.max(1,Math.round((boil-.5)*2)/2), hi=lo+1, L=Math.max(3,Math.round(p.serv*1.25)), cold=p.temp<=45;
+  const roll=8+2*p.serv, wet=[p.starter?`${B(g(p.starter))} starter`:'',wat>=1?`${B(Math.round(wat)+' g')} warm water`:'',p.egg?`${B(g(p.egg))} beaten egg (about ${+(p.egg*q/50).toFixed(1)} large)`:''].filter(Boolean).join(', ');
+  const warn=[];
+  if(p.egg>0&&p.rest>2)warn.push('Egg dough resting over 2 hours goes in the fridge.');
+  if(!p.egg&&p.temp>60&&p.rest>8)warn.push('A warm rest this long will puff up and weaken the dough. Chill it instead.');
+  if(x.bread<.35)warn.push('Little strong gluten here: roll at least 2 mm thick, and expect some breakage.');
+  if(feel(p)>54)warn.push('This will be sticky. Keep plenty of flour on the board.');
+  if(feel(p)<44)warn.push('This is a very stiff dough. If it cracks, add water 1 tsp at a time.');
+  return {warn,stages:[['Mix',5,'#8fc7ff'],['Knead',p.knead,'#ffb25c'],[cold?'Cold rest':'Rest',p.rest*60,'#9fdc8c'],...(cold?[['Warm up',20,'#d9c4ff']]:[]),['Roll, cut',roll,'#ffe066'],['Boil',hi,'#ff9a8d']],
+   ing:[...fl.map(a=>[a[0][0].toUpperCase()+a[0].slice(1),g(a[1])]),['Starter',p.starter?g(p.starter):0],['Warm water',wat>=1?Math.round(wat)+' g':0],['Egg, beaten',p.egg?g(p.egg):0],['Fine salt',salt>=.1?salt.toFixed(1)+' g':0],['Boiling water',L+' L'],['Salt for the pot',Math.round(L/3*2)/2+' tbsp']],
+   steps:[`${B('Mix.')} Stir ${wet} together. Add ${fl.map(a=>B(g(a[1]))+' '+a[0]).join(', ')}${salt>=.1?` and ${B(salt.toFixed(1)+' g')} fine salt (about ${tsp(salt/6)})`:''}. Hold back a spoonful of the water and add it only if dry bits remain.`,
+    `${B('Knead')} for ${B(p.knead+' min')} until smooth. If it fights you, cover it for 10 minutes and finish after.`,
+    `${B('Rest')}, covered, for ${B(dur(p.rest*60))} at ${B(p.temp+'°F')}${cold?', in the fridge. Then let it sit out 20 minutes before rolling':''}.`,
+    `${B('Roll')} to ${B(p.thick.toFixed(1)+' mm')} on a floured surface. Dust, fold loosely and cut ${B(p.width+' mm')} ribbons. Shake them loose.`,
+    `${B('Boil')} in ${B(L+' L')} water with ${B(Math.round(L/3*2)/2+' tbsp')} salt for ${B(lo+' to '+hi+' min')}. Start tasting at ${lo}. They're done when no raw flour center remains.`]};
+}
+function draw(p,m){
+  const e=m.earth/100, c=(a,b)=>Math.round(a+(b-a)*e), col=`rgb(${c(255,158)},${c(238,104)},${c(190,62)})`, edge=`rgb(${c(222,104)},${c(176,62)},${c(104,34)})`;
+  const w=2.5+p.width*1.9, n=Math.max(4,Math.floor(210/(w+3))), sp=230/n, bow=6+(1-m.stretch/100)*26, th=1.5+p.thick*1.5; let s='';
+  for(let i=0;i<n;i++){const x=185+sp*(i+.5), k=i%2?1:-1, d=`M${x} 62C${x+k*bow} 120 ${x-k*bow} 175 ${x+k*bow*.6} 225S${x-k*bow} 270 ${x} 300`;
+    s+=`<path d="${d}" stroke="${edge}" stroke-width="${w}" transform="translate(${th} ${th*.4})"/><path d="${d}" stroke="${col}" stroke-width="${w}"/>`}
+  $('pic').innerHTML=`<ellipse cx="300" cy="378" rx="190" ry="12" fill="#000" opacity=".16"/><ellipse cx="300" cy="248" rx="222" ry="47" fill="#7d1220"/><ellipse cx="300" cy="254" rx="205" ry="32" fill="#e0862e"/><g fill="none" stroke-linecap="round">${s}</g>
+  <path d="M78 248C84 340 170 376 300 376S516 340 522 248C500 300 410 306 300 306S100 300 78 248Z" fill="#c8202f"/><path d="M400 368C480 350 516 310 522 248C512 278 470 296 430 301C440 330 425 352 400 368Z" fill="#7d1220" opacity=".55"/>
+  <path d="M60 78 560 34 562 44 62 90Z" fill="#3a1d2e"/><path d="M60 56 560 60 560 69 60 68Z" fill="#54293f"/>`;
+}
+
+const tsp=t=>{const e=Math.max(1,Math.round(t*8)),w=e>>3,r=['','⅛','¼','⅜','½','⅝','¾','⅞'][e&7];return (w||'')+(w&&r?' ':'')+r+' tsp'};
+// Shared engine. PARAMS, METAS, metas(p), couple(p,key,base,free), bounds(p,key), draw(p,m), recipe(p) come from the page script above.
+const $=i=>document.getElementById(i), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const by=Object.fromEntries(PARAMS.map(d=>[d.k,d]));
+const defaults=()=>({...Object.fromEntries(PARAMS.map(d=>[d.k,d.d])),style:'stiff'});
+const toN=(d,v)=>d.log?Math.log(v/d.min)/Math.log(d.max/d.min):(v-d.min)/(d.max-d.min);
+const fromN=(d,n)=>d.log?d.min*(d.max/d.min)**n:d.min+n*(d.max-d.min);
+const snap=(d,v)=>{const s=d.log?(v<2?.25:v<8?.5:1):d.step;return clamp(+(Math.round(v/s)*s).toFixed(3),d.min,d.max)};
+const mins=p=>recipe(p).stages.reduce((a,s)=>a+s[1],0); // total minutes
+const TD={min:TMIN,max:TMAX,log:1}, snapT=t=>{const s=t<240?5:t<600?15:60;return clamp(Math.round(t/s)*s,TMIN,TMAX)};
+let S=defaults(), locks={}, undo=[], base=null, moved=null, note='';
+const free=k=>!locks[k];
+const tidy=p=>{for(const d of PARAMS)p[d.k]=snap(d,p[d.k]);return p};
+
+// Turning a sensation knob: damped least squares over every unlocked slider.
+function solve(p0,key,target){
+  const ds=PARAMS.filter(d=>d.solve&&free(d.k)), m0=metas(p0), ks=METAS.map(m=>m.k), n0=ds.map(d=>toN(d,p0[d.k]));
+  if(!ds.length)return {...p0};
+  // time available is a ceiling for the sensation knobs
+  const feelings=metas, vec=p=>({...feelings(p),over:100*Math.max(0,Math.log(mins(p)/p.T))}); ks.push('over'); m0.over=0;
+  let n=[...n0], lam=.03; const mk=a=>{const p={...p0};ds.forEach((d,i)=>p[d.k]=fromN(d,a[i]));return p};
+  const w=ks.map(k=>k===key?1:k==='over'?4:.08), T=ks.map(k=>k===key?target:m0[k]), N=n.length, e=.004;
+  const B=ds.map(d=>bounds(p0,d.k).map(v=>toN(d,v)));
+  const loss=a=>{const m=vec(mk(a));return ks.reduce((s,k,q)=>s+w[q]*((T[q]-m[k])/100)**2,0)+.003*a.reduce((s,x,i)=>s+(x-n0[i])**2,0)};
+  let L=loss(n);
+  for(let it=0;it<40;it++){
+    const m=vec(mk(n));
+    const J=n.map((_,i)=>{const a=[...n];a[i]+=a[i]>.5?-e:e;const q=vec(mk(a));return ks.map(k=>(q[k]-m[k])/(a[i]-n[i])/100)});
+    const g=J.map((r,i)=>ks.reduce((s,k,q)=>s+w[q]*r[q]*(T[q]-m[k])/100,0)+.003*(n0[i]-n[i]));
+    // a slider already at its end stop, still being pushed outward, sits this step out
+    const on=n.map((x,i)=>!(x<=B[i][0]+1e-6&&g[i]<0||x>=B[i][1]-1e-6&&g[i]>0));
+    const A=J.map((r,i)=>[...J.map((c,j)=>i===j?(on[i]?r.reduce((s,_,q)=>s+w[q]*r[q]**2,0)+.003+lam:1):on[i]&&on[j]?r.reduce((s,_,q)=>s+w[q]*r[q]*c[q],0):0),on[i]?g[i]:0]);
+    for(let i=0;i<N;i++)for(let r=0;r<N;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let c=i;c<=N;c++)A[r][c]-=f*A[i][c]}
+    const t=n.map((x,i)=>clamp(x+A[i][N]/A[i][i],B[i][0],B[i][1])), l=loss(t);
+    if(l<L){n=t;L=l;lam=Math.max(1e-4,lam/3)}else{lam*=4;if(lam>50)break}
+  }
+  return limits(mk(n),null);
+}
+const start=()=>{if(!base){base={...S};undo.push(JSON.stringify([S,locks]));if(undo.length>60)undo.shift()}};
+const end=()=>{base=null;save()};
+function setParam(k,v){start();const p={...base,[k]:v};couple(p,k,base,free);S=tidy(limits(p,k));S.T=Math.max(base.T,Math.min(TMAX,Math.ceil(mins(S)/5)*5));moved=k;note='';render()}
+function setTime(v){start();const T=snapT(fromN(TD,v/100));S=tidy(limits(fitTime({...base,T},T,free),null));S.T=T;moved='time';const t=mins(S);
+  note=t>T+4?`The quickest version of this takes ${dur(t)}.`:t<T*.85?`This only needs ${dur(t)}, so you have ${dur(T-t)} to spare.`:'';render()}
+function setMeta(k,t){start();S=tidy(solve(base,k,t));if(mins(S)>S.T+4)S=tidy(limits(fitTime(S,S.T,free),null));moved=k;const got=metas(S)[k];
+  note=Math.abs(got-t)>6?`${METAS.find(m=>m.k===k).n} stops at ${Math.round(got)} here. ${Object.values(locks).some(Boolean)?'Unlock a slider to go further.':'The sliders have run out of room.'}`:'';render(t)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,locks}))}catch{}};
+const load=o=>{if(!o||!o.S)return;for(const d of PARAMS)if(Number.isFinite(o.S[d.k]))S[d.k]=clamp(o.S[d.k],d.min,d.max);if(o.S.style==='equal')S.style='equal';locks=o.locks||{};S.T=Number.isFinite(o.S.T)?clamp(o.S.T,TMIN,TMAX):null};
+const LOCK=o=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="9" width="12" height="8" rx="2" fill="${o?'currentColor':'none'}"/><path d="${o?'M7 9V6a3 3 0 0 1 6 0v3':'M7 9V5a3 3 0 0 1 6-1'}"/></svg>`;
+const arc=(v)=>{const a=(-225+270*v/100)*Math.PI/180;return [42+34*Math.cos(a),42+34*Math.sin(a)].map(x=>x.toFixed(1))};
+const sweep=v=>{const [x,y]=arc(v),[a,b]=arc(0);return `M${a} ${b}A34 34 0 ${v>66.6?1:0} 1 ${x} ${y}`};
+
+function build(){
+  const dial=(k,n)=>`<div class="dial" id="k-${k}" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"></div>`;
+  $('knobs').innerHTML=`<div class="tk">${dial('time','Time available')}<div><b>Time available</b><p id="clock"></p></div></div>`+METAS.map(m=>`<div class="k">${dial(m.k,m.n)}${m.n}</div>`).join('');
+  $('sliders').innerHTML=PARAMS.map(d=>`<div class="s"><label for="s-${d.k}">${d.n}</label><span><i id="d-${d.k}"></i><output id="o-${d.k}"></output></span><button id="l-${d.k}" aria-label="Lock ${d.n}"></button><input type="range" id="s-${d.k}" min="${d.log?0:d.min}" max="${d.log?1:d.max}" step="${d.log?.02:d.step}"></div>`).join('');
+  for(const d of PARAMS){
+    const el=$('s-'+d.k);
+    el.addEventListener('input',()=>setParam(d.k,snap(d,d.log?fromN(d,+el.value):+el.value)));
+    el.addEventListener('change',()=>{end();render()});
+    $('l-'+d.k).addEventListener('click',()=>{start();locks[d.k]=!locks[d.k];end();render()});
+  }
+  const knobs=[{k:'time',get:()=>100*toN(TD,S.T),set:setTime},...METAS.map(m=>({k:m.k,get:()=>metas(S)[m.k],set:v=>setMeta(m.k,v)}))];
+  for(const m of knobs){
+    const el=$('k-'+m.k);let g=null;
+    el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);g={x:e.clientX,y:e.clientY,v:m.get(),on:false}});
+    el.addEventListener('pointermove',e=>{if(!g)return;const t=(e.clientX-g.x)-(e.clientY-g.y);if(!g.on&&Math.abs(t)<3)return;g.on=true;m.set(clamp(g.v+t*.6,0,100))});
+    for(const t of['pointerup','pointercancel'])el.addEventListener(t,()=>{if(g?.on){end();render()}g=null});
+    el.addEventListener('keydown',e=>{const s={ArrowUp:5,ArrowRight:5,ArrowDown:-5,ArrowLeft:-5,PageUp:15,PageDown:-15}[e.key];if(!s)return;e.preventDefault();m.set(clamp(m.get()+s,0,100));end();render()});
+  }
+  $('presets').innerHTML=PRESETS.map((p,i)=>`<button id="p-${i}">${p[0]}</button>`).join('');
+  PRESETS.forEach((p,i)=>$('p-'+i).addEventListener('click',()=>{start();S=tidy(limits({...defaults(),style:S.style,...p[1]},null));S.T=snapT(mins(S)+2);locks={};moved=null;note=p[2];end();render()}));
+  $('undo').addEventListener('click',()=>{const u=undo.pop();if(u){[S,locks]=JSON.parse(u);base=null;moved=null;note='';save();render()}});
+  $('style').addEventListener('change',e=>{start();S.style=e.target.value;S=tidy(limits(S,null));end();render()});
+  $('copy').addEventListener('click',async()=>{let t='Copied';try{await navigator.clipboard.writeText($('recipe').innerText)}catch{t='Copy blocked here'}$('copy').textContent=t;setTimeout(()=>$('copy').textContent='Copy recipe',1600)});
+}
+let last=null;
+const face=(v,txt,size,g)=>{const [x,y]=arc(v);return `<svg viewBox="0 0 84 84" fill="none" stroke-linecap="round"><path d="${sweep(100)}" stroke="var(--track)" stroke-width="7"/><path d="${sweep(Math.max(v,.5))}" stroke="var(--dial)" stroke-width="7"/><circle cx="42" cy="42" r="25" fill="var(--cap)"/>${g?`<circle cx="${g[0]}" cy="${g[1]}" r="5" stroke="var(--dial)" stroke-width="2"/>`:''}<circle cx="${x}" cy="${y}" r="6" fill="var(--dial)"/><text x="42" y="${42+size*.35}" text-anchor="middle" font-size="${size}" font-weight="700" fill="var(--capink)">${txt}</text></svg>`};
+function clock(){const n=new Date(),t=new Date(n.getTime()+mins(S)*6e4),days=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+  $('clock').textContent=`Start now and eat at ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${days===1?' tomorrow':days>1?' on '+t.toLocaleDateString([],{weekday:'long'}):''}.`}
+setInterval(clock,20000);
+function render(target){
+  S.T??=snapT(mins(S)+2);
+  const tv=100*toN(TD,S.T);$('k-time').innerHTML=face(tv,S.T<60?S.T+'m':S.T<600?+(S.T/60).toFixed(1)+'h':Math.round(S.T/60)+'h',17);$('k-time').setAttribute('aria-valuenow',Math.round(tv));$('k-time').setAttribute('aria-valuetext',dur(S.T));clock();
+  const m=metas(S), ref=base||last||S;
+  for(const q of METAS){const el=$('k-'+q.k),v=clamp(m[q.k],0,100),g=target!=null&&q.k===moved?arc(target):null;
+    el.setAttribute('aria-valuenow',Math.round(v));
+    el.innerHTML=face(v,Math.round(v),20,g)}
+  for(const d of PARAMS){const v=S[d.k],el=$('s-'+d.k),dl=v-ref[d.k];
+    if(document.activeElement!==el||!base||moved!==d.k)el.value=d.log?toN(d,v):v;
+    el.setAttribute('aria-valuetext',d.f(v));$('o-'+d.k).textContent=d.f(v);
+    $('d-'+d.k).textContent=d.k!==moved&&Math.abs(dl)>1e-6?(dl>0?'▲':'▼'):'';
+    const b=$('l-'+d.k);b.setAttribute('aria-pressed',!!locks[d.k]);b.innerHTML=LOCK(locks[d.k])}
+  if(base)last=base;
+  $('style').value=S.style;$('undo').disabled=!undo.length;$('msg').textContent=note||HINT;
+  const r=recipe(S);
+  $('time').innerHTML=r.stages.filter(s=>s[1]>0).map(s=>`<div style="background:${s[2]}">${s[0]}<b>${dur(s[1])}</b></div>`).join('');
+  $('total').textContent=`${dur(r.stages.reduce((a,s)=>a+s[1],0))} total`;
+  $('ing').innerHTML=r.ing.filter(i=>i[1]).map(i=>`<li><span>${i[0]}</span><b>${i[1]}</b></li>`).join('');
+  $('steps').innerHTML=r.steps.filter(Boolean).map(s=>`<li>${s}</li>`).join('');
+  $('warn').textContent=r.warn.join(' ');
+  draw(S,m);
+}
+const dur=m=>m<60?`${Math.round(m)} min`:m<90||m%60>7&&m<600?`${Math.floor(m/60)} h ${Math.round(m%60/5)*5||''}${Math.round(m%60/5)?' min':''}`.replace('h 60 min','h 55 min').trim():`${+(m/60).toFixed(m<600?1:0)} h`;
+const go=d=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}load(d?.S?d:o);build();render()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,locks}));
+hot?.ready?hot.ready(go):go(hot?.data);
+}</script></body></html>

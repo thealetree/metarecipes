@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Focaccia lab</title>
+<meta name="claude:search" content="Interactive sourdough focaccia calculator for an 8.5 by 13 by 2 inch ceramic dish. Turn knobs for time available, airiness, tanginess, crisp bottom and more, or move ingredient sliders, and the rest adjusts along with a cross-section drawing, timeline and step-by-step amounts. Cobalt blue look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Rubik:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--disp:Rubik;--dish:#f4f7ff;--bg:light-dark(#fff,#0f1a3d);--ink:light-dark(#14204a,#eef2ff);--field:light-dark(#2447b8,#1a3289);--fink:#fff;--acc:light-dark(#a84300,#ffc06a);--accink:light-dark(#fff,#14204a);--line:light-dark(#cdd5ea,#34447a);--track:#5a78d8;--dial:#ffd257;--cap:#fff;--capink:#14204a}
+*{box-sizing:border-box;min-width:0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:var(--disp),system-ui,sans-serif;line-height:1.05;margin:0}h1{font-size:clamp(32px,6vw,52px)}h2{font-size:28px;margin-bottom:12px}
+.band{padding:28px max(16px,calc((100vw - 1180px)/2))}.field{background:var(--field);color:var(--fink)}
+p{max-width:68ch;margin:8px 0}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 14px;border:2px solid currentColor;border-radius:22px;background:none;color:inherit;cursor:pointer}
+button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.time{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 6px}.time div{flex:1 1 var(--seg,74px);padding:8px;border-radius:8px;color:#1c1420;font-size:14px;line-height:1.25}.time b{display:block;font-size:17px}
+.play{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center;padding-top:8px}
+.play svg.pic{width:100%;display:block}
+.knobs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;justify-items:center}
+.k{text-align:center;font-weight:600;font-size:14px;line-height:1.2}
+.dial{width:84px;height:84px;margin:0 auto 4px;touch-action:none;cursor:grab;border-radius:50%;user-select:none;-webkit-user-select:none}.dial svg{display:block;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.msg{min-height:3em;font-size:15px;margin-bottom:0}
+.sl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 40px}
+.s{display:grid;grid-template-columns:1fr auto 44px;align-items:center;column-gap:10px;border-top:1px solid var(--line);padding:8px 0}
+.s label{font-weight:600}.s output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.s i{font-style:normal;color:var(--acc);font-size:14px;margin-right:6px}
+.s input{grid-column:1/3;width:100%;height:36px;margin:0;accent-color:var(--acc)}
+.s button{grid-row:1/3;grid-column:3;width:44px;padding:0;border:0;border-radius:10px}.s button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.out{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px}
+.ing{list-style:none;padding:0;margin:0}.ing li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:8px 0;align-items:baseline}.ing b{font:700 24px var(--disp),sans-serif;white-space:nowrap}
+ol{margin:0;padding-left:22px}ol li{padding:0 0 14px 4px}.warn{background:var(--acc);color:var(--accink);padding:12px 16px;border-radius:10px;font-weight:600}.warn:empty{display:none}
+select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+@media(max-width:760px){.play,.out,.sl{grid-template-columns:minmax(0,1fr)}.band{padding-block:22px}}
+.tk{grid-column:1/-1;display:flex;align-items:center;gap:14px;justify-self:stretch;justify-content:center}.tk .dial{width:104px;height:104px;margin:0;flex:none}.tk b{font-size:18px}.tk p{margin:2px 0 0;font-size:15px;max-width:15em}
+</style></head><body>
+<header class="band field"><h1>Focaccia lab</h1><div class="time" id="time"></div><b id="total"></b>
+<div class="play"><svg class="pic" id="pic" viewBox="10 0 580 396" role="img" aria-label="Cross-section of focaccia in a ceramic dish on a rack above a pizza stone"></svg><div><div class="knobs" id="knobs"></div><p class="msg" id="msg" aria-live="polite"></p></div></div>
+<div class="row" id="presets"></div></header>
+<section class="band"><h2>Sliders</h2><p><b>Keep the dish off the hot stone.</b> A cool ceramic dish on a very hot stone heats unevenly at the base and can crack. The stone preheats on the rack below, then crisps the bread directly once it is out of the dish.</p>
+<div class="row" style="margin:0 0 14px;align-items:center"><label for="style"><b>Your starter</b></label><select id="style"><option value="stiff">Stiff rye, 60% rye 40% water</option><option value="equal">Equal parts bread flour and water</option></select><button id="undo">Undo</button></div>
+<div class="sl" id="sliders"></div></section>
+<section class="band" id="rec"><p class="warn" id="warn"></p><div class="out" id="recipe"><div><h2>Ingredients</h2><ul class="ing" id="ing"></ul></div><div><h2>Steps</h2><ol id="steps"></ol></div></div><div class="row"><button id="copy">Copy recipe</button></div></section>
+<footer class="band field"><h2>How far to trust it</h2><p>The baking arithmetic is exact: water already in your starter is counted. Knob scores, rise times, bake time and loaf height are my own estimates, not a tested recipe, so judge by the dough and a thermometer. The oven slider stops at 425°F because ovens swing above their set point and your dish tops out at 450°F. Spelt is assumed to be whole grain.</p></footer>
+<script>{
+const KEY='focaccia-lab-1', pc=v=>`${v}%`;
+const PARAMS=[
+ {k:'dough',n:'Dough in the dish',min:500,max:1100,step:25,d:800,f:v=>v+' g'},
+ {k:'spelt',n:'Spelt share of flour',min:0,max:100,step:5,d:15,f:pc,solve:1},
+ {k:'rye',n:'Extra rye share',min:0,max:40,step:5,d:0,f:pc,solve:1},
+ {k:'starter',n:'Active starter',min:0,max:40,step:1,d:19,f:pc,solve:1},
+ {k:'yeast',n:'Instant yeast',min:0,max:1,step:.05,d:.2,f:v=>v?v.toFixed(2)+'%':'none',solve:1},
+ {k:'hyd',n:'Total hydration',min:65,max:88,step:.5,d:77,f:pc,solve:1},
+ {k:'salt',n:'Salt in dough',min:1.5,max:3,step:.1,d:2.1,f:pc},
+ {k:'oil',n:'Olive oil in dough',min:0,max:8,step:.5,d:3,f:pc,solve:1},
+ {k:'pan',n:'Olive oil in the dish',min:15,max:55,step:1,d:32,f:v=>v+' g',solve:1},
+ {k:'room',n:'Kitchen temperature',min:62,max:84,step:1,d:70,f:v=>v+'°F'},
+ {k:'cold',n:'Fridge time',min:0,max:72,step:2,d:0,f:v=>v?v+' h':'none',solve:1},
+ {k:'oven',n:'Oven temperature',min:375,max:425,step:5,d:425,f:v=>v+'°F',solve:1},
+ {k:'stone',n:'Finish on the stone',min:0,max:6,step:1,d:3,f:v=>v?v+' min':'skip',solve:1}];
+const METAS=[{k:'air',n:'Airiness'},{k:'stretch',n:'Stretchiness'},{k:'tang',n:'Tanginess'},{k:'crisp',n:'Crisp bottom'},{k:'rich',n:'Richness'},{k:'earth',n:'Earthiness'}];
+const HINT='Drag a knob up or down. Sliders marked ▲ or ▼ moved to follow. Lock any slider to hold it still.';
+const PRESETS=[['Same day',{},'Starter for flavor, a pinch of yeast for certainty.'],
+ ['Big bubbles',{spelt:0,hyd:84,cold:24,dough:750,starter:18,yeast:.25},'Very wet dough and a night in the fridge.'],
+ ['Sour and slow',{starter:32,yeast:0,cold:48,spelt:15,hyd:78},'Starter only, two days cold.'],
+ ['Crackly bottom',{pan:48,stone:6,dough:650,hyd:75},'Thin, well oiled, longest stone finish.'],
+ ['Ancient grain',{spelt:60,rye:5,hyd:80,starter:22,yeast:.3},'Nutty and tighter-crumbed.']];
+const SF=s=>s==='stiff'?.6:.5;
+function mix(p){ // shares of total flour; starter is % of total flour
+  const sf=p.starter*SF(p.style)/100, add=1-sf, rye=add*p.rye/100+(p.style==='stiff'?sf:0), spelt=add*p.spelt/100;
+  const F=p.dough/(1+(p.hyd+p.salt+p.oil+p.yeast)/100);
+  return {F,add,rye,spelt,bread:1-rye-spelt,water:p.hyd/100-(p.starter/100-sf)};
+}
+const ideal=p=>{const x=mix(p);return 4*x.spelt+10*x.rye};
+function need(p){const r=(p.starter/19)**.6/6.25+(p.yeast/.5)**.6/3;return Math.min(24,1/r/2**((p.room-76)/17))}
+function times(p){const n=need(p);return {bulk:Math.max(1,n*.6*(1-Math.min(.5,p.cold/48))),pan:Math.max(.75,n*.4,p.cold?2:0)}}
+const sq=x=>100/(1+Math.exp(-4.6*(x-.5)));
+function metas(p){
+  const x=mix(p), h=(p.hyd-ideal(p)-65)/20, G=x.bread+.5*x.spelt, c=p.cold/72, po=(p.pan-15)/40, th=(p.dough-500)/600, sour=Math.min(1,need(p)/12);
+  return {air:sq(-.25+.6*G+.6*h+.12*(1-Math.exp(-4*c))-.45*x.rye-1.2*Math.max(0,p.oil/8-.6)*.2-.05*th),
+   stretch:sq(-.3+.85*G+.35*h+.25*(1-Math.exp(-4*c))-.2*p.oil/8),
+   tang:sq((p.starter/40)*(.2+.7*sour+.75*c)+.35*x.rye),
+   crisp:sq(.02+.4*po+.25*(p.oven-375)/50+.45*p.stone/6-.12*h-.15*th),
+   rich:sq(.05+.6*p.oil/8+.5*po),
+   earth:sq(.02+.8*x.spelt+1.5*x.rye+.1*c)};
+}
+function bounds(p,k){const d=PARAMS.find(d=>d.k===k);return [d.min,k==='spelt'?100-p.rye:d.max]}
+function couple(p,k,b,free){
+  if(k==='spelt'||k==='rye'){const o=k==='rye'?'spelt':'rye';if(p.spelt+p.rye>100){if(free(o))p[o]=100-p[k];else p[k]=100-p[o]}}
+  if(['spelt','rye','starter'].includes(k)&&free('hyd'))p.hyd=b.hyd+ideal(p)-ideal(b);
+  if(k==='oil'&&free('hyd'))p.hyd=b.hyd-(p.oil-b.oil)*.4;
+  if(k==='dough'&&free('pan'))p.pan=b.pan+(p.dough-b.dough)*.01;
+  if(k==='oven'&&free('stone'))p.stone=b.stone+(b.oven-p.oven)/20;
+  if(k==='cold'&&free('yeast')&&b.yeast>0)p.yeast=Math.max(.05,b.yeast*2**((b.cold-p.cold)/48));
+}
+const TMIN=180,TMAX=5040;
+// spend the time available: more yeast when short, less yeast then the fridge when long
+function fitTime(p,T,free){
+  const ys=free('yeast')?[p.yeast,...Array.from({length:20},(_,i)=>(i+1)/20)]:[p.yeast], cs=free('cold')?[p.cold,0,...Array.from({length:33},(_,i)=>8+2*i)]:[p.cold];
+  let best=null,score=1e9;
+  for(const cold of cs)for(const yeast of ys){const q=limits({...p,cold,yeast},null),t=mins(q);
+    const s=t>T+4?100+t:4*Math.log(Math.max(1,T/t))+.15*Math.abs(Math.log((q.yeast+.03)/(p.yeast+.03)))+.4*Math.abs(cold-p.cold)/72;
+    if(s<score){score=s;best=q}}
+  return best;
+}
+function limits(p,k){
+  if(p.spelt+p.rye>100)p.rye=100-p.spelt;
+  if(p.starter<10){const y=.3*(1-p.starter/10);if(p.yeast<y){if(k==='yeast')p.starter=10;else p.yeast=Math.ceil(y*20)/20}}
+  for(const d of PARAMS)p[d.k]=Math.min(d.max,Math.max(d.min,p[d.k]));
+  return p;
+}
+const height=p=>p.dough*(2.1+metas(p).air/100*1.5)/713/2.54;
+function recipe(p){
+  const x=mix(p), F=x.F, B=s=>`<b>${s}</b>`, g=v=>Math.round(v)+' g', t=times(p), h=height(p);
+  const fl=[['bread flour',100-p.spelt-p.rye],['spelt',p.spelt],['rye',p.rye]].filter(a=>a[1]>0).map(a=>[a[0],a[1]/100*x.add*F]);
+  const st=p.starter/100*F, wa=x.water*F, sa=p.salt/100*F, ye=p.yeast/100*F, oi=p.oil/100*F;
+  const bake=Math.round(32*(p.dough/800)**.5+(425-p.oven)/8), lo=bake-4, hi=bake+4, warn=[];
+  if(h>1.7)warn.push('This may rise to the rim of your 2-inch dish. Use less dough, or put a tray on a lower rack for drips.');
+  if(!p.yeast)warn.push('Starter alone: it must be bubbly and near its peak, not discard. Go by the dough, not the clock.');
+  if(p.hyd-ideal(p)>83)warn.push('Very wet dough. Use wet hands and a bowl, not a counter.');
+  const ytsp=ye/3.1;
+  return {warn,stages:[['Mix',10,'#8fc7ff'],['Rise, folds',t.bulk*60,'#9fdc8c'],['Fridge',p.cold*60,'#c9b8ff'],['Rise in dish',t.pan*60,'#ffe066'],['Bake',bake,'#ff9a8d'],['Stone finish',p.stone,'#ffb25c'],['Cool',15,'#c9d2da']],
+   ing:[...fl.map(a=>[a[0][0].toUpperCase()+a[0].slice(1),g(a[1])]),['Active starter',p.starter?g(st):0],['Water, lukewarm',g(wa)],['Fine salt',sa.toFixed(1)+' g'],['Instant yeast',p.yeast?ye.toFixed(1)+' g':0],['Olive oil, dough',p.oil?g(oi):0],['Olive oil, dish',p.pan+' g'],['Olive oil, top','15 g'],['Flaky salt','1 tsp']],
+   steps:[`${B('Mix.')} Break ${p.starter?B(g(st))+' active starter into ':''}${B(g(wa))} lukewarm water${p.yeast?` with ${B(ye.toFixed(1)+' g')} instant yeast (about ${tsp(ytsp)})`:''}. Stir in ${fl.map(a=>B(g(a[1]))+' '+a[0]).join(', ')}, ${B(sa.toFixed(1)+' g')} fine salt${p.oil?` and ${B(g(oi))} olive oil`:''}.`,
+    `${B('Rise and fold.')} Cover and leave at ${B(p.room+'°F')} for about ${B(dur(t.bulk*60))}. Stretch and fold it 3 times in the first hour, 20 minutes apart.`,
+    p.cold?`${B('Chill')} for ${B(p.cold+' h')} in the bowl, not in the ceramic dish. The dish should never go from fridge to hot oven.`:'',
+    `${B('Rise in the dish.')} Coat the room-temperature dish with ${B(p.pan+' g')} olive oil (about ${+(p.pan/13.5).toFixed(1)} tbsp). Tip in the dough, turn it once and rise about ${B(dur(t.pan*60))}, until puffy and jiggly.`,
+    `${B('Preheat')} to ${B(p.oven+'°F')} for the last 45 minutes, with ${p.stone?'the stone on the lowest rack and ':''}an empty rack ${p.stone?'just above it':'in the lower third'}.`,
+    `${B('Dimple and top.')} Pour ${B('15 g')} olive oil (about 1 tbsp) over, press deep dimples with wet fingers, and scatter ${B('1 tsp')} flaky salt.`,
+    `${B('Bake')} on the ${p.stone?'rack above the stone':'lower-third rack'} for ${B(lo+' to '+hi+' min')}, until deep gold and 200 to 205°F in the center.`,
+    p.stone?`${B('Finish on the stone.')} Rest the dish on a dry towel or trivet for 5 minutes. Lift the bread out, blot the oil underneath, and slide the bread alone onto the hot stone for ${B(p.stone+' min')}. Parchment keeps oil off the stone if it's rated for ${p.oven}°F.`:`${B('Unmold.')} Rest the dish on a dry towel or trivet for 5 minutes, then lift the bread out.`,
+    `${B('Cool')} on a wire rack for ${B('15 min')} so the bottom stays crisp.`]};
+}
+function draw(p,m){
+  const e=m.earth/100,c=(a,b)=>Math.round(a+(b-a)*e), crumb=`rgb(${c(255,196)},${c(240,152)},${c(200,100)})`, hole=`rgb(${c(236,150)},${c(204,104)},${c(140,60)})`;
+  const br=(p.oven-375)/50, crust=`rgb(${Math.round(226-50*br)},${Math.round(150-50*br)},${Math.round(62-24*br)})`, bot=`rgb(${Math.round(232-m.crisp*1.15)},${Math.round(170-m.crisp*1.1)},${Math.round(90-m.crisp*.6)})`;
+  const H=Math.min(2.3,height(p))*58, y0=250, top=y0-H, L=62, R=538; let d=`M${L} ${y0}V${top+10}Q${L} ${top} ${L+16} ${top}`;
+  for(let i=0;i<6;i++){const x=L+16+i*74;d+=`C${x+16} ${top-9} ${x+24} ${top-6} ${x+32} ${top+H*.2}S${x+58} ${top-6} ${x+74} ${top}`}
+  d+=`Q${R} ${top} ${R} ${top+10}V${y0}Z`;
+  let s=7,rnd=()=>(s=(s*16807)%2147483647)/2147483647,hs='';
+  for(let i=0;i<54;i++){const a=m.air/100,r=(2+rnd()*12*a+(i%7?0:7*a))*Math.min(1,H/75),x=L+16+rnd()*(R-L-32),y=top+H*.3+rnd()*(H*.55);hs+=`<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(r*1.35).toFixed(1)}" ry="${Math.min(r,H*.16).toFixed(1)}"/>`}
+  const herbs=[0,1,2,3,4,5].map(i=>`<path d="M${112+i*74} ${top-4}l14 -7m-9 3l1 -7m3 5l7 1" stroke="#8fce5a" stroke-width="3" stroke-linecap="round"/>`).join('');
+  $('pic').innerHTML=`<path d="M30 126H56V240Q56 256 72 256H528Q544 256 544 240V126H570V246Q570 278 538 278H62Q30 278 30 246Z" fill="var(--dish)"/><path d="M544 126H570V246Q570 278 538 278H500Q544 270 544 236Z" fill="#000" opacity=".22"/>
+  <clipPath id="cp"><path d="${d}"/></clipPath><path d="${d}" fill="${crumb}"/><g clip-path="url(#cp)"><g fill="${hole}">${hs}</g><rect x="50" y="${y0-3-m.crisp*.07}" width="500" height="20" fill="${bot}"/></g><path d="${d}" fill="none" stroke="${crust}" stroke-width="9" stroke-linejoin="round"/>${herbs}
+  <path d="M20 286H580" stroke="currentColor" stroke-width="4"/><path d="M40 330H560V354H40Z" fill="#c9b79c"/><path d="M40 346H560V354H40Z" fill="#8d7c63"/><path d="M20 358H580" stroke="currentColor" stroke-width="4"/>
+  <text x="300" y="315" text-anchor="middle" font-size="19" font-weight="600" fill="currentColor">Air gap: dish and hot stone never touch</text><text x="300" y="384" text-anchor="middle" font-size="19" font-weight="600" fill="currentColor">Stone, lowest rack</text>
+  <text x="300" y="${Math.min(top-34,108)}" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">About ${height(p).toFixed(1)} in tall in a 2 in dish</text>`;
+}
+
+const tsp=t=>{const e=Math.max(1,Math.round(t*8)),w=e>>3,r=['','⅛','¼','⅜','½','⅝','¾','⅞'][e&7];return (w||'')+(w&&r?' ':'')+r+' tsp'};
+// Shared engine. PARAMS, METAS, metas(p), couple(p,key,base,free), bounds(p,key), draw(p,m), recipe(p) come from the page script above.
+const $=i=>document.getElementById(i), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const by=Object.fromEntries(PARAMS.map(d=>[d.k,d]));
+const defaults=()=>({...Object.fromEntries(PARAMS.map(d=>[d.k,d.d])),style:'stiff'});
+const toN=(d,v)=>d.log?Math.log(v/d.min)/Math.log(d.max/d.min):(v-d.min)/(d.max-d.min);
+const fromN=(d,n)=>d.log?d.min*(d.max/d.min)**n:d.min+n*(d.max-d.min);
+const snap=(d,v)=>{const s=d.log?(v<2?.25:v<8?.5:1):d.step;return clamp(+(Math.round(v/s)*s).toFixed(3),d.min,d.max)};
+const mins=p=>recipe(p).stages.reduce((a,s)=>a+s[1],0); // total minutes
+const TD={min:TMIN,max:TMAX,log:1}, snapT=t=>{const s=t<240?5:t<600?15:60;return clamp(Math.round(t/s)*s,TMIN,TMAX)};
+let S=defaults(), locks={}, undo=[], base=null, moved=null, note='';
+const free=k=>!locks[k];
+const tidy=p=>{for(const d of PARAMS)p[d.k]=snap(d,p[d.k]);return p};
+
+// Turning a sensation knob: damped least squares over every unlocked slider.
+function solve(p0,key,target){
+  const ds=PARAMS.filter(d=>d.solve&&free(d.k)), m0=metas(p0), ks=METAS.map(m=>m.k), n0=ds.map(d=>toN(d,p0[d.k]));
+  if(!ds.length)return {...p0};
+  // time available is a ceiling for the sensation knobs
+  const feelings=metas, vec=p=>({...feelings(p),over:100*Math.max(0,Math.log(mins(p)/p.T))}); ks.push('over'); m0.over=0;
+  let n=[...n0], lam=.03; const mk=a=>{const p={...p0};ds.forEach((d,i)=>p[d.k]=fromN(d,a[i]));return p};
+  const w=ks.map(k=>k===key?1:k==='over'?4:.08), T=ks.map(k=>k===key?target:m0[k]), N=n.length, e=.004;
+  const B=ds.map(d=>bounds(p0,d.k).map(v=>toN(d,v)));
+  const loss=a=>{const m=vec(mk(a));return ks.reduce((s,k,q)=>s+w[q]*((T[q]-m[k])/100)**2,0)+.003*a.reduce((s,x,i)=>s+(x-n0[i])**2,0)};
+  let L=loss(n);
+  for(let it=0;it<40;it++){
+    const m=vec(mk(n));
+    const J=n.map((_,i)=>{const a=[...n];a[i]+=a[i]>.5?-e:e;const q=vec(mk(a));return ks.map(k=>(q[k]-m[k])/(a[i]-n[i])/100)});
+    const g=J.map((r,i)=>ks.reduce((s,k,q)=>s+w[q]*r[q]*(T[q]-m[k])/100,0)+.003*(n0[i]-n[i]));
+    // a slider already at its end stop, still being pushed outward, sits this step out
+    const on=n.map((x,i)=>!(x<=B[i][0]+1e-6&&g[i]<0||x>=B[i][1]-1e-6&&g[i]>0));
+    const A=J.map((r,i)=>[...J.map((c,j)=>i===j?(on[i]?r.reduce((s,_,q)=>s+w[q]*r[q]**2,0)+.003+lam:1):on[i]&&on[j]?r.reduce((s,_,q)=>s+w[q]*r[q]*c[q],0):0),on[i]?g[i]:0]);
+    for(let i=0;i<N;i++)for(let r=0;r<N;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let c=i;c<=N;c++)A[r][c]-=f*A[i][c]}
+    const t=n.map((x,i)=>clamp(x+A[i][N]/A[i][i],B[i][0],B[i][1])), l=loss(t);
+    if(l<L){n=t;L=l;lam=Math.max(1e-4,lam/3)}else{lam*=4;if(lam>50)break}
+  }
+  return limits(mk(n),null);
+}
+const start=()=>{if(!base){base={...S};undo.push(JSON.stringify([S,locks]));if(undo.length>60)undo.shift()}};
+const end=()=>{base=null;save()};
+function setParam(k,v){start();const p={...base,[k]:v};couple(p,k,base,free);S=tidy(limits(p,k));S.T=Math.max(base.T,Math.min(TMAX,Math.ceil(mins(S)/5)*5));moved=k;note='';render()}
+function setTime(v){start();const T=snapT(fromN(TD,v/100));S=tidy(limits(fitTime({...base,T},T,free),null));S.T=T;moved='time';const t=mins(S);
+  note=t>T+4?`The quickest version of this takes ${dur(t)}.`:t<T*.85?`This only needs ${dur(t)}, so you have ${dur(T-t)} to spare.`:'';render()}
+function setMeta(k,t){start();S=tidy(solve(base,k,t));if(mins(S)>S.T+4)S=tidy(limits(fitTime(S,S.T,free),null));moved=k;const got=metas(S)[k];
+  note=Math.abs(got-t)>6?`${METAS.find(m=>m.k===k).n} stops at ${Math.round(got)} here. ${Object.values(locks).some(Boolean)?'Unlock a slider to go further.':'The sliders have run out of room.'}`:'';render(t)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,locks}))}catch{}};
+const load=o=>{if(!o||!o.S)return;for(const d of PARAMS)if(Number.isFinite(o.S[d.k]))S[d.k]=clamp(o.S[d.k],d.min,d.max);if(o.S.style==='equal')S.style='equal';locks=o.locks||{};S.T=Number.isFinite(o.S.T)?clamp(o.S.T,TMIN,TMAX):null};
+const LOCK=o=>`<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="9" width="12" height="8" rx="2" fill="${o?'currentColor':'none'}"/><path d="${o?'M7 9V6a3 3 0 0 1 6 0v3':'M7 9V5a3 3 0 0 1 6-1'}"/></svg>`;
+const arc=(v)=>{const a=(-225+270*v/100)*Math.PI/180;return [42+34*Math.cos(a),42+34*Math.sin(a)].map(x=>x.toFixed(1))};
+const sweep=v=>{const [x,y]=arc(v),[a,b]=arc(0);return `M${a} ${b}A34 34 0 ${v>66.6?1:0} 1 ${x} ${y}`};
+
+function build(){
+  const dial=(k,n)=>`<div class="dial" id="k-${k}" role="slider" tabindex="0" aria-label="${n}" aria-valuemin="0" aria-valuemax="100"></div>`;
+  $('knobs').innerHTML=`<div class="tk">${dial('time','Time available')}<div><b>Time available</b><p id="clock"></p></div></div>`+METAS.map(m=>`<div class="k">${dial(m.k,m.n)}${m.n}</div>`).join('');
+  $('sliders').innerHTML=PARAMS.map(d=>`<div class="s"><label for="s-${d.k}">${d.n}</label><span><i id="d-${d.k}"></i><output id="o-${d.k}"></output></span><button id="l-${d.k}" aria-label="Lock ${d.n}"></button><input type="range" id="s-${d.k}" min="${d.log?0:d.min}" max="${d.log?1:d.max}" step="${d.log?.02:d.step}"></div>`).join('');
+  for(const d of PARAMS){
+    const el=$('s-'+d.k);
+    el.addEventListener('input',()=>setParam(d.k,snap(d,d.log?fromN(d,+el.value):+el.value)));
+    el.addEventListener('change',()=>{end();render()});
+    $('l-'+d.k).addEventListener('click',()=>{start();locks[d.k]=!locks[d.k];end();render()});
+  }
+  const knobs=[{k:'time',get:()=>100*toN(TD,S.T),set:setTime},...METAS.map(m=>({k:m.k,get:()=>metas(S)[m.k],set:v=>setMeta(m.k,v)}))];
+  for(const m of knobs){
+    const el=$('k-'+m.k);let g=null;
+    el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);g={x:e.clientX,y:e.clientY,v:m.get(),on:false}});
+    el.addEventListener('pointermove',e=>{if(!g)return;const t=(e.clientX-g.x)-(e.clientY-g.y);if(!g.on&&Math.abs(t)<3)return;g.on=true;m.set(clamp(g.v+t*.6,0,100))});
+    for(const t of['pointerup','pointercancel'])el.addEventListener(t,()=>{if(g?.on){end();render()}g=null});
+    el.addEventListener('keydown',e=>{const s={ArrowUp:5,ArrowRight:5,ArrowDown:-5,ArrowLeft:-5,PageUp:15,PageDown:-15}[e.key];if(!s)return;e.preventDefault();m.set(clamp(m.get()+s,0,100));end();render()});
+  }
+  $('presets').innerHTML=PRESETS.map((p,i)=>`<button id="p-${i}">${p[0]}</button>`).join('');
+  PRESETS.forEach((p,i)=>$('p-'+i).addEventListener('click',()=>{start();S=tidy(limits({...defaults(),style:S.style,...p[1]},null));S.T=snapT(mins(S)+2);locks={};moved=null;note=p[2];end();render()}));
+  $('undo').addEventListener('click',()=>{const u=undo.pop();if(u){[S,locks]=JSON.parse(u);base=null;moved=null;note='';save();render()}});
+  $('style').addEventListener('change',e=>{start();S.style=e.target.value;S=tidy(limits(S,null));end();render()});
+  $('copy').addEventListener('click',async()=>{let t='Copied';try{await navigator.clipboard.writeText($('recipe').innerText)}catch{t='Copy blocked here'}$('copy').textContent=t;setTimeout(()=>$('copy').textContent='Copy recipe',1600)});
+}
+let last=null;
+const face=(v,txt,size,g)=>{const [x,y]=arc(v);return `<svg viewBox="0 0 84 84" fill="none" stroke-linecap="round"><path d="${sweep(100)}" stroke="var(--track)" stroke-width="7"/><path d="${sweep(Math.max(v,.5))}" stroke="var(--dial)" stroke-width="7"/><circle cx="42" cy="42" r="25" fill="var(--cap)"/>${g?`<circle cx="${g[0]}" cy="${g[1]}" r="5" stroke="var(--dial)" stroke-width="2"/>`:''}<circle cx="${x}" cy="${y}" r="6" fill="var(--dial)"/><text x="42" y="${42+size*.35}" text-anchor="middle" font-size="${size}" font-weight="700" fill="var(--capink)">${txt}</text></svg>`};
+function clock(){const n=new Date(),t=new Date(n.getTime()+mins(S)*6e4),days=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+  $('clock').textContent=`Start now and eat at ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${days===1?' tomorrow':days>1?' on '+t.toLocaleDateString([],{weekday:'long'}):''}.`}
+setInterval(clock,20000);
+function render(target){
+  S.T??=snapT(mins(S)+2);
+  const tv=100*toN(TD,S.T);$('k-time').innerHTML=face(tv,S.T<60?S.T+'m':S.T<600?+(S.T/60).toFixed(1)+'h':Math.round(S.T/60)+'h',17);$('k-time').setAttribute('aria-valuenow',Math.round(tv));$('k-time').setAttribute('aria-valuetext',dur(S.T));clock();
+  const m=metas(S), ref=base||last||S;
+  for(const q of METAS){const el=$('k-'+q.k),v=clamp(m[q.k],0,100),g=target!=null&&q.k===moved?arc(target):null;
+    el.setAttribute('aria-valuenow',Math.round(v));
+    el.innerHTML=face(v,Math.round(v),20,g)}
+  for(const d of PARAMS){const v=S[d.k],el=$('s-'+d.k),dl=v-ref[d.k];
+    if(document.activeElement!==el||!base||moved!==d.k)el.value=d.log?toN(d,v):v;
+    el.setAttribute('aria-valuetext',d.f(v));$('o-'+d.k).textContent=d.f(v);
+    $('d-'+d.k).textContent=d.k!==moved&&Math.abs(dl)>1e-6?(dl>0?'▲':'▼'):'';
+    const b=$('l-'+d.k);b.setAttribute('aria-pressed',!!locks[d.k]);b.innerHTML=LOCK(locks[d.k])}
+  if(base)last=base;
+  $('style').value=S.style;$('undo').disabled=!undo.length;$('msg').textContent=note||HINT;
+  const r=recipe(S);
+  $('time').innerHTML=r.stages.filter(s=>s[1]>0).map(s=>`<div style="background:${s[2]}">${s[0]}<b>${dur(s[1])}</b></div>`).join('');
+  $('total').textContent=`${dur(r.stages.reduce((a,s)=>a+s[1],0))} total`;
+  $('ing').innerHTML=r.ing.filter(i=>i[1]).map(i=>`<li><span>${i[0]}</span><b>${i[1]}</b></li>`).join('');
+  $('steps').innerHTML=r.steps.filter(Boolean).map(s=>`<li>${s}</li>`).join('');
+  $('warn').textContent=r.warn.join(' ');
+  draw(S,m);
+}
+const dur=m=>m<60?`${Math.round(m)} min`:m<90||m%60>7&&m<600?`${Math.floor(m/60)} h ${Math.round(m%60/5)*5||''}${Math.round(m%60/5)?' min':''}`.replace('h 60 min','h 55 min').trim():`${+(m/60).toFixed(m<600?1:0)} h`;
+const go=d=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}load(d?.S?d:o);build();render()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,locks}));
+hot?.ready?hot.ready(go):go(hot?.data);
+}</script></body></html>

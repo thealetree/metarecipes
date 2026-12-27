@@ -1,0 +1,150 @@
+# MetaBread: full build plan, look first
+
+## Context
+`metabread-prompt.md` asks for one continuous flour-recipe space as an open-source static app. Two single-food prototypes exist (`noodle-lab.html`, `focaccia-lab.html`). Their behavior is good. Their look (full-width color bands, 12–13 sliders always visible) is not what Van wants.
+
+**Van's decisions**
+- The plan covers all of MetaBread, but the look is settled before the engine.
+- Style: minimalist, abstracted Scandinavian kitchen. Clean, crisp, colorful. **No skeuomorphism.** This replaces any literal reading of "knobs should feel like good kitchen hardware": precise behavior, flat shapes.
+- First round: three mockup directions, each with a different color pair.
+- Result knobs are flat round dials.
+
+Once approved, this becomes `docs/PLAN.md`, which completes step 1 of the prompt.
+
+## Stages and stopping points
+
+| Stage | Result | Stops for Van? |
+|---|---|---|
+| 0 | Repo set up, plan and decisions saved | No |
+| 1 | Three mockup directions, then one refined | **Yes: pick, then approve** |
+| 2 | Engine holding five landmarks | **Yes: does one model hold all five?** |
+| 3 | Real main screen for those five | **Yes: phone and desktop screenshots** |
+| 4 | About 25 landmarks and remaining features | Only if a choice changes the product |
+| 5 | Polish, accessibility, offline, deploy workflow | **Yes: before anything goes to GitHub** |
+
+## Stage 0: Setup
+- `git init`; move both HTML files unchanged into `prototype/`, where the prompt expects them.
+- Add `docs/PLAN.md` and `docs/DECISIONS.md`. Small local commits throughout. No remote or push without Van's go-ahead.
+
+## Stage 1: The look
+
+**Where:** a private Claude Design artifact, with sources kept in `design/`. These are static mockups with sample numbers, not a working app.
+
+### Rules shared by all three directions
+- **Surface:** white, generous space, thin rules instead of cards. Birch is one flat pale tone, with no wood grain.
+- **Shape:** circles, rectangles, half-rounds and straight lines. No gradients, shadows, bevels or textures.
+- **Type:** one sturdy open-licensed sans, self-hosted in the app. Large tabular numbers, short plain labels.
+- **Color has a job:** strong color = *what you set*. Bright secondary = *what moved in response*. Stage colors appear only in the timeline and matching steps. Bright colors are fills; text on them stays dark enough for AA. Nothing relies on color alone.
+- **Dial:** flat disc, one notch, big number, label beneath. Drag sideways to turn, so vertical swipes still scroll. Tap the number to type; arrow keys work. The starting value stays as a small tick, and an unreachable target shows as a hollow mark.
+- **Ingredient or technique:** one row with a simple shape, name and amount. Tap to toggle; an "on" row opens its own amount control and lock. Changed rows show `70 → 76%`.
+- **Timeline:** width follows duration on a compressed scale, so a 3-minute boil stays visible beside a 24-hour proof. Hands-on time is solid, waiting time is pale.
+- **Illustration:** one abstract cut-paper drawing.
+
+### The three directions
+
+| | Idea | Colors | Main screen |
+|---|---|---|---|
+| **A. Worktop** | Calm and orderly | Tomato + sky | Food sits on one horizontal line; six dials in a strict grid below |
+| **B. Shelf** | Ingredients as the heroes | Spruce + marigold | Ingredients are simple shapes on a shelf; off items are outlines, on items are filled |
+| **C. Cut paper** | Boldest and most graphic | Cobalt + coral | Oversized food shape and numbers, with dials set around it |
+
+Colors and layouts can be mixed when choosing.
+
+### What gets drawn
+1. **Round 1:** the main screen in A, B and C at 360 and 1280 px, showing focaccia.
+2. **Van picks or mixes.**
+3. **Round 2, chosen direction:** focaccia, egg noodles and pancakes in the same layout; a dial mid-turn with changed values; an unreachable target with suggestions; "More" open; cook mode; dark theme.
+4. **Approved result:** color, type and spacing tokens plus component rules in `design/README.md`, reused by the app.
+
+### Main screen content, in order
+Name line ("Close to focaccia, drifting toward ciabatta") → illustration → time and "eat at" line → six dials → what's in it → recipe. Search, pantry, saved recipes, all controls and "How sure is this?" are each one tap away. On desktop, controls sit left and the recipe right.
+
+## Stage 2: The engine
+
+**Stack:** Vite, strict TypeScript and Solid, because it updates only the values that changed without re-rendering the screen, which suits live dragging. Vitest for tests.
+
+```
+packages/engine/   pure TypeScript, no UI or bread knowledge
+packs/bread/       controls, traits, rules, landmarks, step modules, sources
+app/               Solid interface
+tests/e2e/         Playwright
+```
+An import check fails the build if the engine imports from the pack or app.
+
+### State
+```ts
+type State = {
+  v: number; pack: 'bread'
+  on: Record<ControlId, boolean>
+  amount: Record<ControlId, number>   // kept while off, so toggling back restores it
+  locks: ControlId[]
+  timeCeiling: number                 // minutes
+  scale: { by: 'servings' | 'flour' | 'pan'; value: number }
+}
+```
+- Amounts are percent of **total flour, including flour in the starter**. This settles the prototypes' two different starter definitions.
+- Each ingredient has a composition (water, fat, sugar, protein, starch). Hydration is always calculated from it.
+- Pantry, units and personal taste adjustments are stored separately from the recipe.
+
+### Controls
+- **Flours:** bread, all-purpose, cake, whole wheat, spelt, rye, semolina, other.
+- **Liquids and enrichments:** water, milk, eggs, butter, oil, sugar, honey.
+- **Raising and flavor:** yeast, starter, baking powder, baking soda, salt, acid, malt, seeds, herbs, add-ins.
+- **Techniques:** autolyse, fold, knead, laminate, rest, cold proof, preferment, scald, cream, whip eggs, sheet, extrude, shape.
+- **Cooking:** bake, boil, steam, griddle, deep fry, pan fry, each with temperature and time. Boil then bake means both are on.
+- **Conditions and tools:** stone, Dutch oven, pan type and rated temperature, mixer, kitchen temperature, altitude, time available.
+
+### Traits
+The sixteen in the prompt. Each is a smooth 0–100 function built from shared intermediate values (gluten strength, dough wetness, fermentation, gas, fat shortening, browning, surface dryness), not a formula per food. The six shown are those with the most room to move now, with some stickiness so dials don't swap mid-use.
+
+### Solver
+- Start from `solve()` in the prototypes: damped least squares with bounds, an active set and time as a ceiling.
+- **Silent toggles fixed:** a control that is on has a minimum above zero, so solving cannot switch it off.
+- **Drag back is exact:** every move is calculated from the gesture's starting state, and returning to the start value returns that same state.
+- **Blocked targets:** report the value reached and the limiting controls, locks or time.
+- **Suggestions:** a small beam search over one or two toggles, scored by gain, added time and effort, returning up to three. It never applies them.
+- **Safety beats locks:** each override returns a reason that the interface must show.
+- **Speed:** calculate time from numbers only. The prototype rebuilds the whole recipe text at every solver step. Move to a worker if measurements require it.
+
+### Steps
+Each technique is a module with prerequisites, inputs, duration range, look-or-feel cue and safety notes. The compiler orders them. A state that can't work returns one plain sentence and the smallest fix.
+
+### Research
+Before writing formulas, collect sources for the five landmarks, the main trait rules and food safety (official sources such as USDA and FDA). Store links beside the data and mark every rule `sourced`, `reasoned` or `guess`.
+
+**Five landmarks:** egg noodles, focaccia, bagels, pancakes, shortcrust. If one model can't hold them, I report what broke before patching around it.
+
+## Stage 3: Main screen
+- Build the approved design for five landmarks: dials, toggles, locks, live name, timeline, recipe, undo, redo, reset, surprise me.
+- **Illustration:** one drawing generator that takes form (strands, sheet, slab, round, ring, pocket), width, height, crumb, crust and color. Values within a form change smoothly; form changes cross-fade, or switch at once with reduced motion.
+- Self-hosted fonts, light and dark themes, configurable base path.
+
+## Stage 4: The rest
+Work in this order, committing each:
+1. About 25 landmarks with sources, plus search and optional filters.
+2. Pantry and the most useful missing item.
+3. Toggle suggestions in the interface.
+4. Recipe scaling, grams/ounces/volume, °F/°C, allergens, "eat at" planning.
+5. Cook mode with timers and screen wake lock.
+6. IndexedDB saving, JSON import and export, bake log and taste adjustments.
+7. Share links that store actual recipe values under fixed, append-only ids, with a version number. The recipe in an old link survives later model changes.
+
+## Stage 5: Finish
+WCAG 2.2 AA pass, installable offline app, README, CONTRIBUTING, MIT and CC BY 4.0 licenses, and a GitHub Actions workflow for checks, tests, build and Pages deploy. The workflow is written but not pushed until Van approves.
+
+## Three riskiest assumptions
+1. **One trait model can describe noodles and cake alike.** Tested in stage 2 with five very different foods.
+2. **Any mix of toggles can become sensible steps or an honest refusal.** Tested with ten thousand random states, plus reading a sample myself, since tests can't judge whether steps make sense.
+3. **One abstract drawing can stay recognizable across all forms.** Tested in mockup round 2, before engine work depends on it.
+
+Trait scores remain estimates, and only real baking can confirm them.
+
+## Verification
+- **Stage 1:** render every mockup headlessly at 360 and 1280 px, in both themes for the chosen direction. Check contrast, clipping and target size.
+- **Engine:** the prompt's tests 1–6 in Vitest, including ten thousand random states from a fixed seed.
+- **App:** the prompt's test 7 in Playwright at 360, 768 and 1280 px: keyboard only, offline reload, shared link, and reload from `/metabread/`. Add automated accessibility checks.
+- **Limits:** the build fails above 200 KB of compressed JavaScript. Dragging is profiled with a slowed CPU; a real phone check is still needed to confirm 60 fps.
+- All testing is headless. No windows, tabs or focus changes on Van's Mac.
+
+## First actions after approval
+Stage 0, then round 1 of the mockups. Stop and show Van A, B and C.
