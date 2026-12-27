@@ -20,11 +20,11 @@ const FOC = { name: 'Focaccia', sub: 'golden, dimpled, soft inside', art: 'focac
   ing: [['Bread flour', '330 g'], ['Spelt', '58 g'], ['Water', '305 g'], ['Starter', '83 g'], ['Olive oil', '60 g'], ['Salt', '9 g'], ['Yeast', '0.9 g']], tech: 'Fold, bake, hot stone', when: 'Start 1:25 PM, eat 6:00 PM', total: '4 h 35 min, about 25 min hands-on', steps: STEPS,
   first: 'Stir <b>83 g</b> starter and <b>0.9 g</b> yeast into <b>305 g</b> lukewarm water. Add <b>330 g</b> bread flour, <b>58 g</b> spelt, <b>9 g</b> salt and <b>13 g</b> olive oil.' };
 const TURNED = { ...FOC, sub: 'drifting toward ciabatta', turned: true, note: 'More water, less spelt', opts: { count: 24, air: .66 }, traits: TRAITS, ing: ING.map(g => g.slice(1)), first: STEPS[0][4] };
-const NOO = { name: 'Egg noodles', sub: 'springy, rich, cut by hand', art: 'noodles', alt: 'Wavy egg noodles', traits: [['Chewiness', 58], ['Stretchiness', 44], ['Tenderness', 52], ['Richness', 41], ['Moistness', 47], ['Ease', 60]],
+const NOO = { name: 'Egg noodles', sub: 'springy, rich, cut by hand', art: 'noodles', alt: 'Wavy egg noodles', traits: [['Chewiness', 58], ['Stretchiness', 44], ['Tenderness', 52], ['Richness', 41], ['Moistness', 47], ['Forgiveness', 60]],
   ing: [['All-purpose flour', '200 g'], ['Eggs', '110 g'], ['Salt', '2 g']], tech: 'Knead, rest, roll, boil', when: 'Start 4:53 PM, eat 6:00 PM', total: '1 h 7 min, about 37 min hands-on',
   steps: [['Mix', '5 min', 5, 'work'], ['Knead', '8 to 10 min', 9, 'work'], ['Rest', '30 min', 30, 'rise'], ['Roll and cut', '20 min', 20, 'work'], ['Boil', '2 to 4 min', 3, 'cook']],
   first: 'Heap <b>200 g</b> flour on the counter and make a well. Add <b>110 g</b> beaten egg, about 2 large, and <b>2 g</b> salt. Pull in flour from the edge until it holds together.' };
-const PAN = { name: 'Pancakes', sub: 'thick, soft, a little sweet', art: 'pancakes', alt: 'A stack of four pancakes with butter', traits: [['Airiness', 63], ['Tenderness', 74], ['Sweetness', 30], ['Richness', 38], ['Crispness', 22], ['Ease', 90]],
+const PAN = { name: 'Pancakes', sub: 'thick, soft, a little sweet', art: 'pancakes', alt: 'A stack of four pancakes with butter', traits: [['Airiness', 63], ['Tenderness', 74], ['Sweetness', 30], ['Richness', 38], ['Crispness', 22], ['Forgiveness', 90]],
   ing: [['All-purpose flour', '150 g'], ['Milk', '190 g'], ['Eggs', '50 g'], ['Butter', '30 g'], ['Sugar', '15 g'], ['Baking powder', '8 g'], ['Salt', '2 g']], tech: 'Rest, griddle', when: 'Start 8:31 AM, eat 9:00 AM', total: '29 min, about 21 min hands-on',
   steps: [['Mix the dry', '3 min', 3, 'work'], ['Stir in the wet', '3 min', 3, 'work'], ['Rest', '8 min', 8, 'rise'], ['Griddle', '15 min', 15, 'cook']], first: 'Whisk <b>150 g</b> flour, <b>15 g</b> sugar, <b>8 g</b> baking powder and <b>2 g</b> salt.' };
 
@@ -72,7 +72,7 @@ const stuck = t => [...top(t, STUCK, [['Airiness', 28, 47, 'm'], ['Stretchiness'
     div({ marginTop: 24, textAlign: 'center' }, [link(t, 'Keep 44'), link(t, 'Undo', { marginLeft: 28 })])])];
 
 /* ---------- all knobs ---------- */
-const ALL = [['Texture', [['Airiness', 47], ['Stretchiness', 50], ['Chewiness', 56], ['Tenderness', 48], ['Moistness', 61], ['Flakiness', 8]]], ['Crust', [['Crispness', 53], ['Crust', 45]]], ['Flavor', [['Tanginess', 23], ['Sweetness', 6], ['Richness', 49], ['Earthiness', 28]]], ['Practical', [['Keeping quality', 42], ['Ease', 66], ['Effort', 35]]]];
+const ALL = [['Texture', [['Airiness', 47], ['Stretchiness', 50], ['Chewiness', 56], ['Tenderness', 48], ['Moistness', 61], ['Flakiness', 8], ['Silkiness', 31], ['Thickness', 40]]], ['Outside', [['Crispness', 53], ['Browning', 45]]], ['Flavor', [['Tanginess', 23], ['Sweetness', 6], ['Richness', 49], ['Earthiness', 28], ['Smokiness', 0]]], ['Practical', [['Keeping quality', 42], ['Forgiveness', 66], ['Effort', 35]]]];
 const all = t => [div({ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 24px' }, [link(t, 'Back'), '']), div({ padding: '16px 24px 40px' }, [h2(t, 'All knobs', 40, { color: t.link }),
   div({ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginTop: 32 }, [div({}, [div({ fontSize: 18, fontWeight: 700 }, 'Time available'), div({ fontSize: 16, color: t.soft, lineHeight: 1.4 }, 'Nothing below will go past this')]), el('span', { fontSize: 22, fontWeight: 700, whiteSpace: 'nowrap' }, '4 h 45 min')]),
   ...ALL.map(([g, ks]) => div({ marginTop: 40 }, [h2(t, g, 20, { marginBottom: 20 }), grid(eq(3), '28px 8px', ks.map(d => dial(t, d, 88)))]))])];

@@ -19,7 +19,7 @@ Once approved, this becomes `docs/PLAN.md`, which completes step 1 of the prompt
 | 1 | Three mockup directions, then one refined | **Yes: pick, then approve** |
 | 2 | Engine holding five landmarks | **Yes: does one model hold all five?** |
 | 3 | Real main screen for those five | **Yes: phone and desktop screenshots** |
-| 4 | About 25 landmarks and remaining features | Only if a choice changes the product |
+| 4 | All 28 landmarks and remaining features | Only if a choice changes the product |
 | 5 | Polish, accessibility, offline, deploy workflow | **Yes: before anything goes to GitHub** |
 
 ## Stage 0: Setup
@@ -65,6 +65,7 @@ Name line ("Close to focaccia, drifting toward ciabatta") → illustration → t
 
 ```
 packages/engine/   pure TypeScript, no UI or bread knowledge
+packages/pantry/   shared ingredients and their composition
 packs/bread/       controls, traits, rules, landmarks, step modules, sources
 app/               Solid interface
 tests/e2e/         Playwright
@@ -74,7 +75,7 @@ An import check fails the build if the engine imports from the pack or app.
 ### State
 ```ts
 type State = {
-  v: number; pack: 'bread'
+  v: number; packs: PackId[]          // only 'bread' for now
   on: Record<ControlId, boolean>
   amount: Record<ControlId, number>   // kept while off, so toggling back restores it
   locks: ControlId[]
@@ -96,7 +97,13 @@ type State = {
 - **Conditions and tools:** pan size and rated temperature, mixer, kitchen temperature, altitude, time available.
 
 ### Traits
-The sixteen in the prompt. Each is a smooth 0–100 function built from shared intermediate values (gluten strength, dough wetness, fermentation, gas, fat shortening, browning, surface dryness), not a formula per food. The six shown are those with the most room to move now, with some stickiness so dials don't swap mid-use.
+Nineteen, approved by Van on Dec 27 2026:
+- **Texture:** stretchiness, chewiness, airiness, tenderness, moistness, flakiness, silkiness, thickness.
+- **Outside:** crispness, browning (the prompt's "crust").
+- **Flavor:** tanginess, sweetness, richness, earthiness, smokiness.
+- **Practical:** keeping quality, forgiveness (the prompt's "ease"), effort, time available.
+
+Time available is a ceiling, not a score. Each of the others is a smooth 0–100 function built from shared intermediate values (gluten strength, dough wetness, fermentation, gas, fat shortening, browning, surface dryness), not a formula per food. The six shown are those with the most room to move now, with some stickiness so dials don't swap mid-use.
 
 ### Solver
 - Start from `solve()` in the prototypes: damped least squares with bounds, an active set and time as a ceiling.
@@ -162,6 +169,16 @@ Before writing formulas, collect sources for the five landmarks, the main trait 
 
 **Five landmarks:** egg noodles, focaccia, bagels, pancakes, shortcrust. If one model can't hold them, I report what broke before patching around it.
 
+### Room for MetaRecipes (future, not being built)
+Van's idea: MetaBread becomes one part of a MetaRecipes app, beside packs such as beer, wine and cheese, plus pages for single ingredients such as potato, egg and corn. Only these cheap choices are made now:
+- **Ids carry their pack,** such as `bread:knead`, so packs and shared links never collide.
+- **Ingredients live in one shared library,** outside `packs/bread/`, described by composition.
+- **A finished recipe can be an ingredient.** Its result has a composition too, so beer can go in bread and cheese on pizza.
+- **Shared knob names keep one meaning** across packs. A pack may add its own.
+- **A pack can bring its own steps, safety rules and timescale,** from minutes to months.
+
+Single ingredients are a view across all packs, not packs of their own.
+
 ## Stage 3: Main screen
 - Build the approved design for five landmarks: dials, toggles, locks, live name, timeline, recipe, undo, redo, reset, surprise me.
 - **Illustration:** one drawing generator that takes form (strands, sheet, slab, round, ring, pocket), width, height, crumb, crust and color. Values within a form change smoothly; form changes cross-fade, or switch at once with reduced motion.
@@ -169,7 +186,12 @@ Before writing formulas, collect sources for the five landmarks, the main trait 
 
 ## Stage 4: The rest
 Work in this order, committing each:
-1. About 25 landmarks with sources, plus search and optional filters.
+1. The 28 landmarks below with sources, plus search. Groups are optional filters only.
+   - Noodles: egg noodles, hand-pulled noodles. Dumplings and steamed: dumpling wrappers, steamed buns.
+   - Flatbreads: flour tortillas, roti, naan, pita, pizza, campfire bannock. Pan breads: focaccia, ciabatta.
+   - Loaves: country sourdough, baguette, sandwich loaf, brioche. Boiled then baked: bagels, soft pretzels.
+   - Quick breads: biscuits, soda bread. Griddled: pancakes, crêpes. Crisp: crackers.
+   - Pastry: shortcrust, croissants. Cakes: sponge cake, butter cake. Fried: doughnuts.
 2. Pantry and the most useful missing item.
 3. Toggle suggestions in the interface.
 4. Recipe scaling, grams/ounces/volume, °F/°C, allergens, "eat at" planning.

@@ -12,3 +12,5 @@
 - **Recipes stay correctable while cooking.** Requested by Van. A wrong amount becomes a fixed fact and the remaining steps rebalance around it. See "Live correction while cooking" in `PLAN.md`.
 - **On desktop the recipe sits below the knobs,** not beside them as the prompt asked, as part of the approved calm flow.
 - **Heat source is a variable.** Requested by Van: hot rock, campfire, cast iron, ovens of all kinds. Sources and surfaces are data rows with shared physical properties, so the engine has no special case per source.
+- **Knobs and foods approved by Van.** Added smokiness, silkiness and thickness; renamed crust to browning and ease to forgiveness. 28 landmarks.
+- **MetaRecipes is a future direction, not current scope.** The engine only avoids choices that would block it. See "Room for MetaRecipes" in `PLAN.md`.

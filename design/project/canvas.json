@@ -152,13 +152,13 @@
    "x": 440,
    "y": 4020,
    "w": 360,
-   "h": 1362,
+   "h": 1505,
    "title": "More knobs",
    "page": "now"
   },
   "Dark-phone.dc.html": {
    "x": 0,
-   "y": 5802,
+   "y": 5945,
    "w": 360,
    "h": 2227,
    "title": "Dark, airiness turned up",
@@ -166,7 +166,7 @@
   },
   "Dark-slip.dc.html": {
    "x": 440,
-   "y": 5802,
+   "y": 5945,
    "w": 360,
    "h": 803,
    "title": "Dark, fixing a slip",
@@ -174,7 +174,7 @@
   },
   "Dark-desktop.dc.html": {
    "x": 880,
-   "y": 5802,
+   "y": 5945,
    "w": 1280,
    "h": 1596,
    "title": "Dark, pancakes on desktop",
@@ -254,7 +254,7 @@
   },
   "row-dark": {
    "x": 0,
-   "y": 5562,
+   "y": 5705,
    "text": "Dark theme",
    "kind": "title1",
    "maxW": 2160,
