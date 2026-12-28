@@ -91,3 +91,29 @@
 - **A real knob, not a picture of one:** Crispness on egg noodles, run by the same engine on a recipe of its own. It never touches the recipe being worked on.
 - **No tour:** nothing points at buttons or has to be clicked through. The details are folded shut.
 - **Feelings moved:** the mood buttons left the welcome page and are reached through "Choose a feeling", which opens the food grid with them.
+
+## Size, units and planning
+- Recipes are always kept in grams and °F. Units only change the words, so switching back and forth never alters a recipe.
+- Cup weights come from King Arthur's chart. Safety temperatures always round up in °C.
+- A serving is 75 g of flour. That is a judgment, and it is only a way to choose a size.
+- Allergens other than flour are listed. Wheat isn't, because every recipe has flour.
+- Planning for a time to eat works backward from the steps. If there isn't enough time, it offers a quicker recipe and never makes one unasked.
+
+## Timers
+- Timers survive a reload, but the page must stay open to ring. A static site can't wake a closed phone.
+- The screen stays awake while cooking or timing, where the browser allows it.
+
+## Bake log
+- After cooking, a person can say how it turned out. "Less crisp than it said" shifts what that knob means for them, a little each time and never by more than 18 points.
+- The shift is applied where knobs meet the screen, never inside the engine, so shared and saved recipes mean the same to everyone.
+- Photos are shrunk and stripped of location before they are kept.
+
+## Share links
+- A link holds the recipe's actual values, not the food's name, so it survives later changes to the model.
+- The codes in `link.ts` may only be added to at the end. A test holds them in place.
+
+## Offline
+- The page comes from the network when there is one, so new versions show up at once. Everything else comes from the copy kept on the device.
+
+## Publishing
+- The workflow checks every push but publishes only when the repository variable `PUBLISH` is `true`. Pushing can't put the site online by accident.

@@ -1,0 +1,51 @@
+name: Check and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # Also stops if the compressed JavaScript passes 200 KB.
+      - run: npm run build
+      # Uses the Chrome that comes with the runner.
+      - run: npx playwright test
+      - if: github.ref == 'refs/heads/main' && vars.PUBLISH == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  # Nothing goes public until the repository variable PUBLISH is set to true.
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && vars.PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - id: site
+        uses: actions/deploy-pages@v5

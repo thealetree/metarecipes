@@ -4,7 +4,7 @@ import { TYPICAL } from './typical.ts';
 
 /**
  * Each food is the middle of many published recipes, not a copy of one. Proportions are percent of all flour,
- * read by scripts/ from the recipes listed in docs/recipes.json; typical.ts holds the spread between cooks.
+ * worked out from the recipes listed in docs/recipes.json; typical.ts holds the spread between cooks.
  */
 export type Landmark = {
   id: string; name: string; group: string;

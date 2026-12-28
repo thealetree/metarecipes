@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accept, begin, onStep, slipAmount, slipControl, undo } from '../../../packages/engine/src/index.ts';
 import { bread, build, LANDMARKS, write } from '../src/index.ts';
+import { FLOURS } from '../src/controls.ts';
 import { composition } from '../src/dough.ts';
 import { PANTRY } from '../../../packages/pantry/src/index.ts';
 
@@ -9,7 +10,7 @@ const foods = LANDMARKS.map(l => ({ l, s: build(bread, l) }));
 /** Ratios from raw weights alone, so the check doesn't trust the engine's own percentages. */
 const ratios = (g: Record<string, number>) => {
   const p = Object.fromEntries(Object.keys(PANTRY).map(k => [k, g[`bread:${k}`] ?? 0])) as Parameters<typeof composition>[0];
-  const c = composition(p), flour = Object.entries(p).filter(([k]) => /Flour|Wheat|spelt|rye|semolina/.test(k)).reduce((t, [, x]) => t + x, 0) + p.starter / 2;
+  const c = composition(p), flour = Object.entries(p).filter(([k]) => (FLOURS as readonly string[]).includes(k)).reduce((t, [, x]) => t + x, 0) + p.starter / 2;
   return [c.water / flour, p.salt / flour, c.fat / flour];
 };
 

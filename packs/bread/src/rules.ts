@@ -1,3 +1,4 @@
+import { FLOURS } from './controls.ts';
 import { copy, type Fix, type Limit, type Problem, type State } from '../../../packages/engine/src/index.ts';
 import { a, boilThrough, flourMix, form, has, hydration, isBatter, perishable, roomParts, rubbed, formRange } from './dough.ts';
 import { source, surface } from './heat.ts';
@@ -142,7 +143,7 @@ export function couple(before: State, after: State, changed: string): State {
   const by = [b('water'), b('milk')].find(x => n.on[x] && !n.locks.includes(x) && x !== changed);
   if (!by || ['water', 'thick'].includes(id)) return n;
   const flour = flourMix(before).drinks / 100, target = hydration(before) / flour;
-  const norm = copy(n), names = ['breadFlour', 'plainFlour', 'cakeFlour', 'wholeWheat', 'spelt', 'rye', 'semolina'];
+  const norm = copy(n), names: readonly string[] = FLOURS;
   if (names.includes(id)) {
     // Mirror how shares are rebalanced, so the new flour's thirst is known.
     const mine = n.on[changed] ? n.amount[changed]! : 0, others = names.filter(x => x !== id && has(n, x) && !n.locks.includes(b(x)));
