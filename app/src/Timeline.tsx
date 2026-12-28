@@ -6,7 +6,7 @@ import { bread } from '../../packs/bread/src/index.ts';
 import { time } from './words.ts';
 
 type Step = ReturnType<typeof write>[number];
-export const stage = (s: Step) => (s.id === 'cool' || s.id === 'chill' || s.id === 'cold' ? 'cool' : ['cook', 'boil', 'steam', 'heat'].includes(s.id) ? 'cooking' : s.wait ? 'rise' : 'work');
+export const stage = (s: Step) => (s.id === 'cool' || s.id === 'chill' || s.id === 'cold' ? 'cool' : ['cook', 'covered', 'boil', 'steam', 'heat'].includes(s.id) ? 'cooking' : s.wait ? 'rise' : 'work');
 /** Widths follow the square root of time, so three minutes still shows next to a day. Point at a part to lift it and see what it is. */
 export function Timeline(p: { steps: Step[]; now?: number; edit?: boolean }) {
   const [up, setUp] = createSignal<number | null>(null), [held, setHeld] = createSignal(false);

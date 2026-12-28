@@ -14,6 +14,7 @@ export const TYPICAL: Record<string, { recipes: number; sites: number; range: Re
   focaccia: { recipes: 9, sites: 7, range: { oil: [15.5, 26.0], salt: [1.8, 2.3], water: [69.4, 82.6], yeast: [1.6, 2.2] } },
   ciabatta: { recipes: 8, sites: 3, range: { oil: [2.7, 6.0], salt: [1.8, 2.3], starter: [24.7, 42.1], water: [68.7, 75.8], yeast: [0.7, 1.2] } },
   sourdough: { recipes: 18, sites: 5, range: { salt: [1.7, 2.2], starter: [3.6, 18.2], water: [66.0, 74.2] } },
+  panDeCristal: { recipes: 6, sites: 6, range: { oil: [2.7, 3.0], salt: [2.0, 2.0], water: [100.0, 100.0], yeast: [0.4, 0.5] } },
   baguette: { recipes: 10, sites: 3, range: { salt: [1.7, 2.2], starter: [17.9, 21.3], water: [62.3, 68.1], yeast: [0.2, 0.5] } },
   sandwichLoaf: { recipes: 8, sites: 4, range: { butter: [9.5, 15.8], salt: [1.8, 2.2], sugar: [6.4, 9.7], water: [46.7, 66.1], yeast: [1.4, 1.7] } },
   wholeWheat: { recipes: 9, sites: 3, range: { butter: [14.4, 16.8], honey: [18.8, 21.4], salt: [2.0, 2.3], water: [49.4, 71.3], yeast: [1.2, 1.9] } },

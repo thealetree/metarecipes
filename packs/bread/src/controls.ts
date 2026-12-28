@@ -28,7 +28,7 @@ export const CONTROLS: Control[] = [
   on('cold', 'Fridge time', 'h', 4, 72, 16, log), on('proof', 'Second rise', 'min', 10, 240, 60, log),
 
   fixed('thick', 'Thickness', 'mm', .8, 90, 25, log), fixed('dark', 'How dark', '%', 0, 100, 50),
-  on('bake', 'Baking', '°F', 300, 850, 425, log), on('griddle', 'Griddle', '°F', 300, 450, 375),
+  on('bake', 'Baking', '°F', 300, 850, 425, log), on('lid', 'Lid on', '% of the bake', 10, 100, 60), on('griddle', 'Griddle', '°F', 300, 450, 375),
   on('fry', 'Deep frying', '°F', 340, 375, 360), on('boil', 'Boiling', 'min', .3, 20, 1, log), on('bath', 'Soda in the boiling water', '% of the water', .5, 6, 3, log), on('steam', 'Steaming', 'min', 4, 40, 12, log),
 
   fixed('room', 'Kitchen temperature', '°F', 50, 105, 72, { solve: false }),
@@ -40,7 +40,7 @@ export const FLOURS = ['breadFlour', 'plainFlour', 'cakeFlour', 'wholeWheat', 's
 export const INGREDIENTS = [...FLOURS, 'water', 'milk', 'egg', 'butter', 'oil', 'topOil', 'sugar', 'honey', 'yeast', 'starter', 'powder', 'soda', 'salt', 'acid', 'malt', 'seeds', 'herbs'] as const;
 
 export const TRAITS = [
-  ['stretchiness', 'Stretchiness'], ['chewiness', 'Chewiness'], ['airiness', 'Airiness'], ['tenderness', 'Tenderness'], ['moistness', 'Moistness'],
+  ['stretchiness', 'Stretchiness'], ['chewiness', 'Chewiness'], ['airiness', 'Airiness'], ['holes', 'Hole size'], ['tenderness', 'Tenderness'], ['moistness', 'Moistness'],
   ['flakiness', 'Flakiness'], ['silkiness', 'Silkiness'], ['thickness', 'Thickness'], ['crispness', 'Crispness'], ['browning', 'Browning'],
   ['tanginess', 'Tanginess'], ['sweetness', 'Sweetness'], ['richness', 'Richness'], ['earthiness', 'Earthiness'], ['smokiness', 'Smokiness'],
   ['keeping', 'Stays fresh'], ['forgiveness', 'Forgiveness'], ['effort', 'Effort'],

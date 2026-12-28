@@ -70,3 +70,10 @@
 - **Two pans at once** needs a full-size oven and light pans. Stones, lidded pots and small ovens take one. Cakes that used to start in "2 batches" now start in two tins. A 9-inch loaf tin is taken to hold a kilogram. These capacities are estimates.
 - **Pancakes, flatbreads and frying** go round by round, so their time grows evenly with the amount.
 - **Cooling** grows evenly with thickness instead of switching on at 14 mm.
+
+## Dec 28, night: hole size and the lid
+- **Hole size is its own knob.** Airiness is how light a loaf is; hole size is how big and uneven the holes are. Cake is airy with tiny holes. Water, gentle folding and fermentation open the crumb; kneading, fat, sugar and a tight roll in a tin close it.
+- **Pan de cristal** joins as the open end of that scale, from six recipes.
+- **The lid is a share of the bake,** shown in minutes, so it scales when the bake gets longer. It feeds rise, browning and crispness, and the knobs can move it. It counts only in an oven, in something with a lid. Over coals the lid carries the heat, so it stays on.
+- **Lid on and lid off are separate steps,** except in batches, where they take turns.
+- **A lid is suggested, never assumed,** for lean round loaves that lack one.

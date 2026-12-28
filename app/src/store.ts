@@ -1,6 +1,6 @@
 import { batch, createMemo, createSignal } from 'solid-js';
 import { along, applyFix, arrive, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, cookBy, doorway, LANDMARKS, lighter, loaded, nearest, refit, repan, type Door, type Landmark, type Way } from '../../packs/bread/src/index.ts';
+import { bread, build, cookBy, doorway, LANDMARKS, lighter, loaded, nearest, refit, relid, repan, withLid, type Door, type Landmark, type Way } from '../../packs/bread/src/index.ts';
 import { leap } from './motion.ts';
 import type { Ask, Reply } from './worker.ts';
 
@@ -14,6 +14,8 @@ function restore(): Saved {
     const x = JSON.parse(localStorage.getItem(KEEP)!) as Saved, all = bread.controls.map(c => c.id);
     // Recipes saved before batches were a choice.
     if (x.v === 1 && !x.state.pick['loads']) { x.state.pick['loads'] = 'one'; x.state = loaded(x.state); }
+    // Recipes saved before the lid was part of the bake.
+    if (x.v === 1 && x.state.on['bread:lid'] === undefined) { x.state.on['bread:lid'] = false; x.state.amount['bread:lid'] = 60; x.state = withLid(x.state); }
     if (x.v === 1 && all.every(id => typeof x.state.on[id] === 'boolean' && Number.isFinite(x.state.amount[id])) && Object.keys(bread.picks).every(k => bread.picks[k]!.includes(x.state.pick[k]!)) && Number.isFinite(x.state.timeCeiling)
       && x.knobs.every(k => bread.traits.some(t => t.id === k))) return { ...x, pin: x.pin && Number.isFinite(x.pin.value) && bread.traits.some(t => t.id === x.pin!.trait) ? x.pin : null };
   } catch { /* nothing saved, or it can't be read */ }
@@ -214,7 +216,7 @@ function bring(id: Id, keep?: Id): Id[] {
   return now.map(x => (x === dull ? k : x));
 }
 export function flip(id: Id, on: boolean) { const r = toggle(bread, state(), id, on); go(r.state, r.notes, snap(), on ? bring(id) : knobs(), on ? [id] : []); }
-export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const pan = ['surface', 'size', 'source'].includes(k), r = settle(bread, pan ? repan(state(), s) : s); go(pan || k === 'form' ? lighter(r.state) : r.state, r.notes); }
+export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const pan = ['surface', 'size', 'source'].includes(k), r = settle(bread, pan ? relid(state(), repan(state(), s)) : s); go(pan || k === 'form' ? lighter(r.state) : r.state, r.notes); }
 /** Take up an offer about the pan or batches. */
 export const take = (s: State) => go(s);
 export function lock(id: Id) { const s = copy(state()); s.locks = s.locks.includes(id) ? s.locks.filter(x => x !== id) : [...s.locks, id]; setState(s); rebase(); }

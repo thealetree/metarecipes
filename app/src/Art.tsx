@@ -16,19 +16,24 @@ for (let i = 0; i < 4000 && HOLES.length < 34; i++) {
   if (HOLES.every(o => Math.hypot((o.x - h.x) * 4.2, o.y - h.y) > (o.size + h.size) * .23)) { h.from = HOLES.length < 7 ? 26 + HOLES.length * 5 : (HOLES.length % 9) * 7; HOLES.push(h); }
 }
 
+/* An even crumb also has many fine holes, which make way as the big ones open up. */
+const FINE: { x: number; y: number }[] = [];
+for (let i = 0; i < 4000 && FINE.length < 60; i++) { const h = { x: rnd(), y: rnd() }; if (HOLES.every(o => Math.hypot((o.x - h.x) * 4.2, o.y - h.y) > .16) && FINE.every(o => Math.hypot((o.x - h.x) * 4.2, o.y - h.y) > .15)) FINE.push(h); }
+
 /** One drawing for every food. Everything inside a shape changes smoothly; changing shape cross-fades. */
 const OWN: Record<string, string> = { slab: 'slab', strands: 'noodles', disc: 'stack', ring: 'ring', case: 'tart', sheet: 'crackers', round: 'boule', loaf: 'tin', long: 'baguette' };
 const CHAR = [[-.62, -.1], [-.4, .42], [-.3, -.5], [-.08, .1], [.12, -.6], [.2, .5], [.38, -.12], [.6, .3], [.66, -.36], [-.72, .24]] as const;
 export function Art(p: { state: State; feel: Record<string, number>; label: string; look?: string }) {
   const g = (k: string) => glide(() => p.feel[k]!, 14);
-  const air = g('airiness'), thick = g('thickness'), brown = g('browning'), flaky = g('flakiness'), rich = g('richness'), earthy = g('earthiness');
+  const air = g('airiness'), wild = g('holes'), thick = g('thickness'), brown = g('browning'), flaky = g('flakiness'), rich = g('richness'), earthy = g('earthiness');
   const has = (id: string) => p.state.on[`bread:${id}`] === true;
   const c = createMemo(() => crust(brown())), u = createMemo(() => under(brown()));
   const crumb = createMemo(() => mix(mix([255, 238, 200], [255, 226, 150], rich() / 100).match(/\d+/g)!.map(Number), [205, 160, 110], Math.min(1, earthy() / 110)));
-  const Holes = (q: { x: number; y: number; w: number; h: number }) => <For each={HOLES}>{o => {
-    const r = () => Math.max(0, Math.min(1, (air() - o.from) / 45)) * o.size * q.h * .15 * (.6 + air() / 110);
-    return <ellipse class="hole" cx={q.x + q.w * (.05 + o.x * .9)} cy={q.y + q.h * (.16 + o.y * .7)} rx={r() * 1.2} ry={r()} />;
-  }}</For>;
+  const Holes = (q: { x: number; y: number; w: number; h: number }) => <><For each={HOLES}>{o => {
+    const grown = () => Math.max(0, Math.min(1, (air() - o.from) / 45)), k = () => Math.min(1, wild() / 90);
+    const r = () => grown() * (.36 * (1 - k()) + o.size * 1.2 * k()) * q.h * .15 * (.6 + air() / 110);
+    return <ellipse class="hole" cx={q.x + q.w * (.05 + o.x * .9)} cy={q.y + q.h * (.16 + o.y * .7)} rx={r() * (1.15 + .35 * k())} ry={r()} />;
+  }}</For><For each={FINE}>{o => { const r = () => Math.min(1, air() / 45) * Math.max(0, 1 - wild() / 45) * q.h * .032; return <ellipse class="hole" cx={q.x + q.w * (.05 + o.x * .9)} cy={q.y + q.h * (.14 + o.y * .74)} rx={r() * 1.15} ry={r()} />; }}</For></>;
   const Sprig = (q: { x: number; y: number }) => <path transform={`translate(${q.x} ${q.y}) rotate(58)`} class="sprig" d="M0 0V-30M0-9q7-11 16-9q-4 11-16 9M0-16q-7-11-16-9q4 11 16 9M0-24q7-11 16-9q-4 11-16 9" />;
   const Dots = (q: { at: [number, number][] }) => <For each={q.at}>{([x, y]) => <ellipse class="seed" cx={x} cy={y} rx="5" ry="3" />}</For>;
 
@@ -71,9 +76,13 @@ export function Art(p: { state: State; feel: Record<string, number>; label: stri
     boule: () => <>{round()}{cuts([`M196 ${FLOOR - (46 + thick() * 1.35) * .7}q50 -${(46 + thick() * 1.35) * .1} 104 -${(46 + thick() * 1.35) * .1}`])}</>,
     // A whole hearth loaf: dark crust, a dusting of flour, one long opened cut and a few leaf cuts beside it.
     rustic: () => { const h = () => 84 + thick() * 1.1, y = (k: number) => FLOOR - h() * k, leaf = (x: number, k: number, a: number) => <path d="M0 0q9 -17 0 -36q-9 19 0 36Z" transform={`translate(${x} ${y(k)}) rotate(${a})`} fill={crumb()} />;
-      return <><Dome x={C} w={470} h={h()} fill={c()} base={u()} /><path d={`M126 ${y(.5)}Q168 ${y(.86)} 262 ${y(.93)}`} fill="none" stroke="#fff6e2" stroke-opacity=".5" stroke-width="11" stroke-linecap="round" />
+      return <><g transform="translate(-62 0)"><Dome x={C} w={470} h={h()} fill={c()} base={u()} /><path d={`M126 ${y(.5)}Q168 ${y(.86)} 262 ${y(.93)}`} fill="none" stroke="#fff6e2" stroke-opacity=".5" stroke-width="11" stroke-linecap="round" />
         <path d={`M150 ${y(.36)}C220 ${y(.84)} 372 ${y(.98)} 474 ${y(.66)}C392 ${y(.8)} 262 ${y(.62)} 150 ${y(.36)}Z`} fill={crumb()} /><path d={`M150 ${y(.36)}C220 ${y(.84)} 372 ${y(.98)} 474 ${y(.66)}`} fill="none" stroke={u()} stroke-width="6" stroke-linecap="round" />
-        {leaf(300, .3, 62)}{leaf(352, .35, 66)}{leaf(404, .38, 72)}{leaf(326, .16, 112)}{leaf(378, .2, 112)}{leaf(430, .24, 112)}</>; },
+        {leaf(276, .3, 62)}{leaf(328, .35, 66)}{leaf(302, .16, 112)}{leaf(354, .2, 112)}</g>
+        <Dome x={504} w={220} h={h() * .86} fill="#fff" /><Dome x={504} w={204} h={h() * .82} fill={c()} base={u()} /><g transform="translate(0 -10)"><Dome x={504} w={182} h={h() * .7} fill={crumb()} /></g><Holes x={424} y={y(.62)} w={160} h={h() * .52} /></>; },
+    // Low and rough, with a glassy crust and hardly any crumb between the holes.
+    cristal: () => { const h = () => 54 + thick() * .95, t = () => FLOOR - h(); const d = (i: number) => `M${40 + i} ${FLOOR - i}Q${16 + i} ${FLOOR - 30} ${30 + i} ${t() + 40}Q${52 + i} ${t() + 4 + i} ${130 + i} ${t() + 12 + i}Q210 ${t() - 8 + i} 300 ${t() + 5 + i}T470 ${t() + i}Q${584 - i} ${t() - 2 + i} ${594 - i} ${t() + 44}Q${604 - i} ${FLOOR - 24} ${580 - i} ${FLOOR - i}Z`;
+      return <><path d={d(0)} fill={c()} /><path d={d(9)} fill={crumb()} /><Holes x={42} y={t() + 20} w={536} h={Math.max(0, h() - 30)} /></>; },
     baguette: () => { const r = () => 32 + thick() * .32; return <g transform={`rotate(-5 ${C} 110)`}><rect x="14" y={118 - r()} width="592" height={r() * 2} rx={r()} fill={u()} /><rect x="14" y={112 - r()} width="592" height={r() * 2 - 4} rx={r() - 2} fill={c()} /><For each={[90, 196, 302, 408, 500]}>{x => <path d={`M${x} ${122 + r() * .25}Q${x + 20} ${112 - r() * .55} ${x + 62} ${112 - r() * .72}Q${x + 50} ${112 + r() * .1} ${x} ${122 + r() * .25}Z`} fill={crumb()} />}</For></g>; },
     tin: () => { const h = () => 66 + thick() * .95, t = () => FLOOR - h(), d = (i: number) => `M${152 + i} ${FLOOR - i}V${t() + 46}C${112 + i * 1.2} ${t() - 8 + i} ${508 - i * 1.2} ${t() - 8 + i} ${468 - i} ${t() + 46}V${FLOOR - i}Z`; return <><path d={d(0)} fill={c()} /><path d={d(12)} fill={crumb()} /><Holes x={176} y={t() + 34} w={268} h={Math.max(0, h() - 52)} /></>; },
     humps: () => { const h = () => 60 + thick() * .95; return <><For each={[196, 310, 424]}>{(x, i) => <Dome x={x} w={148} h={h() + (i() === 1 ? 8 : 0)} fill={i() === 1 ? c() : mix([246, 178, 84], [160, 88, 34], brown() / 100)} />}</For><path d={`M122 ${FLOOR - 58}H498V${FLOOR}H122Z`} fill={crumb()} /><path d={`M122 ${FLOOR - 10}H498V${FLOOR}H122Z`} fill={u()} /><path d={`M172 ${FLOOR - h() * .74}q22 -20 48 -18`} class="shine" /></>; },

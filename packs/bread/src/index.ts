@@ -16,6 +16,8 @@ export { FLOURS, INGREDIENTS, FORMS } from './controls.ts';
 export { repan, vesselWidth } from './plan.ts';
 export { canPair, lighter, loaded, loading, LOADS, panfuls, refit, room, type Offer, type Room } from './room.ts';
 import { LOADS } from './room.ts';
+export { lidMinutes, relid, withLid, crusty, type Crusty } from './crust.ts';
+export { lidded } from './dough.ts';
 export { hands } from './traits.ts';
 export * from './doors.ts';
 export { write, allergens, span } from './write.ts';

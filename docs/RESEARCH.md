@@ -33,6 +33,9 @@ Percent of flour weight. An egg counts as 50 g without shell, baking powder as 4
 - Salt tightens gluten and slows yeast. Summary: [review](https://mdpi.com/2076-3417/11/7/3093).
 - Alkaline salts make noodles firmer, best at about 0.2 to 1.5 percent. Summary: [KU Leuven](https://lirias.kuleuven.be/209947).
 
+- Big, uneven holes come from plenty of water, lively fermentation, well-developed gluten and gentle handling. Pressing the gas out, or whole-grain flour, gives a tighter crumb. Summary: [King Arthur](https://www.kingarthurbaking.com/blog/2020/11/05/producing-an-open-crumb-in-sourdough-bread), [Homemade Food Junkie](https://www.homemadefoodjunkie.com/?p=95478). That kneading, fat and sugar make it finer is **reasoned**.
+- Pan de cristal, the most open bread here, uses as much water as flour. Six recipes, listed in recipes.json.
+
 ## Fat, sugar and egg
 - Fat coats flour and blocks water, so less gluten forms: tender and short. Left in pieces, it separates layers: flaky. Summary: [patent](https://patents.google.com/patent/US3384494A/en).
 - At 21 percent sugar, yeast is stressed: less gas, smaller volume, darker color. Read: [Foods 2022](https://www.mdpi.com/2304-8158/11/10/1388/htm).
@@ -49,6 +52,9 @@ Percent of flour weight. An egg counts as 50 g without shell, baking powder as 4
 - Browning begins above about 120°C once the surface has dried. Summary: [Purlis and Salvadori](https://repositorioslatinoamericanos.uchile.cl/handle/2250/4341177).
 - Crispness fades once crust water activity passes about 0.55 and is gone by 0.70. Summary: [Wageningen](https://research.wur.nl/en/publications/water-content-or-water-activity-what-rules-crispy-behavior-in-bre/).
 - Early steam delays the crust, giving more rise and shine; a dry finish crisps it. Summary: [Exploratorium](https://annex.exploratorium.edu/cooking/icooks/4-1-03.html).
+- Loaves baked in a pot: ten published recipes keep the lid on for 40 to 83 percent of the bake, usually 20 to 35 minutes, then take it off for 10 to 35. Read: [King Arthur](https://www.kingarthurbaking.com/recipes/no-knead-sourdough-bread-recipe), [The Perfect Loaf](https://www.theperfectloaf.com/beginners-sourdough-bread/), [The Woks of Life](https://thewoksoflife.com/sourdough-bread-recipe/), [Once Upon a Chef](https://www.onceuponachef.com/recipes/sourdough-bread-recipe.html), [Breadtopia](https://breadtopia.com/sourdough-pain-de-campagne/). The app starts at 60 percent.
+- More time under the lid gives a thinner crust. Read: [The Perfect Loaf](https://www.theperfectloaf.com/simple-weekday-sourdough-bread/). Leaving it on throughout gives a softer one. Read: [Breadtopia](https://breadtopia.com/sourdough-rye-country-bread/).
+- More steam makes a crust glossier, paler and easier to break. Summary: [Altamirano-Fortoul 2012](https://redi.cedia.edu.ec/document/170032). How strongly the lid moves the crispness, browning and rise knobs is **reasoned**, not measured.
 - Most loaves are done at 190°F inside; lean and dense whole-grain ones go higher, to 205 to 210. Read: [King Arthur](https://www.kingarthurbaking.com/blog/2017/04/07/using-a-thermometer-with-yeast-bread).
 - Boiling gelatinizes a bagel's skin. Of 0, 10, 40 and 120 seconds, tasters preferred 40, and longer boils gave less volume. Read: [study](https://www.jstage.jst.go.jp/article/cookeryscience1995/37/3/37_292/_article). Our source recipe boils for 3 minutes, so the two disagree.
 - Cooking time for noodles grows with the square of thickness. Summary: [study](https://www.jstage.jst.go.jp/article/jag/72/2/72_7202201/_html/-char/en).
@@ -92,7 +98,7 @@ Percent of flour weight. An egg counts as 50 g without shell, baking powder as 4
 
 ## Typical recipes, from many cooks
 
-Each of the 37 foods starts from the middle of many published recipes instead of one source. 308 recipes from 21 sites were kept; every link is in [recipes.json](recipes.json).
+Each of the 38 foods starts from the middle of many published recipes instead of one source. 314 recipes from 26 sites were kept; every link is in [recipes.json](recipes.json).
 
 - **Method:** each ingredient was converted to grams, then to percent of all flour, counting the flour inside a starter. Recipes that were the wrong food, or far too wet or dry to be it, were left out. Starting amounts sit near the middle of what is left, adjusted by judgment so each one makes a coherent recipe.
 - **Spread:** `packs/bread/src/typical.ts` keeps the middle half of what cooks use. Tests check every food against it, with some leeway, when at least six recipes were read.

@@ -1,8 +1,8 @@
 import type { Id, State } from '../../../packages/engine/src/index.ts';
 import { PANTRY } from '../../../packages/pantry/src/index.ts';
-import { a, dough, dryMinutes, form, has, isBatter, perishable, rubbed } from './dough.ts';
+import { a, dough, dryMinutes, form, has, isBatter, lidShare, perishable, rubbed } from './dough.ts';
 import { source, surface } from './heat.ts';
-import { grams, plan } from './plan.ts';
+import { grams, plan, splitLid } from './plan.ts';
 import { loading, panfuls } from './room.ts';
 
 export type Step = { id: Id; title: string; text: string; cue: string; minutes: number; wait: boolean; uses: { id: Id; name: string; grams: number }[]; safety: string[] };
@@ -25,6 +25,7 @@ export function write(s: State): Step[] {
   const warmRise = d.fermented > 0;
   const T = a(s, 'bake') || a(s, 'griddle');
   const scaldG = a(s, 'scald') / 100 * Object.entries(g).filter(([k]) => /Flour|Wheat|spelt|rye|semolina/.test(k)).reduce((t, [, v]) => t + v, 0);
+  const cover = lidShare(s), split = splitLid(s), pot = top.name.toLowerCase();
   const wetName = has(s, 'water') ? 'water' : 'milk';
   return steps.map(p => {
     const uses = p.uses.map(id => ({ id, name: PANTRY[id.replace('bread:', '') as keyof typeof PANTRY].name, grams: g[id] ?? 0 }));
@@ -48,6 +49,7 @@ export function write(s: State): Step[] {
         strands: `Roll out to ${+th.toFixed(1)} mm, dust with flour, and cut into ribbons.`, sheet: `Roll out to ${+th.toFixed(1)} mm and cut to size.`,
         case: `Roll out to ${+th.toFixed(1)} mm, line the tin and prick the base.`, slab: `${uses.length ? `Coat the pan with half of the ${items}, saving the rest for the top. Ease` : 'Oil the pan, then ease'} the ${what} toward the corners.`,
         ring: 'Divide, roll into balls, then poke a hole through each and widen it.', round: 'Fold the edges under to make a tight round.', loaf: 'Roll it up snugly and set it in the tin, seam down.', long: 'Ease it into a long loaf, keeping the air in.', disc: `Divide and flatten to ${Math.round(th)} mm rounds.` }[shape];
+        if (!batter && d.fermented > .3) { if (d.holes > .32) text += ' Go gently, to keep the big bubbles in.'; else if (shape === 'loaf' && d.holes < .12) text += ' Press out any big bubbles first, for an even crumb.'; }
         cue = shape === 'slab' ? 'If it springs back, rest it 10 minutes.' : 'Even all over.'; break;
       case 'proof': title = 'Second rise'; text = `Cover and leave ${time} at ${Math.round(a(s, 'room'))}°F.`; cue = 'Puffy. A gentle poke springs back slowly.'; break;
       case 'heat': {
@@ -60,7 +62,7 @@ export function write(s: State): Step[] {
           // Scout Life, 12-inch oven: 17 on top and 8 below for 350°F, 19 and 10 for 400°F.
           const more = Math.max(-3, Math.round((T - 350) / 25)), lidded = top.covered && !src.enclosed && has(s, 'bake');
           bits.push(lidded ? `Bring the ${where} to about ${degrees(T)}. For a 12-inch one that takes roughly ${17 + more} charcoal briquettes on the lid and ${8 + more} underneath.` : guess ? `Get the ${where} to about ${degrees(T)}. To check, hold a hand 5 inches above the heat: you should last ${handTest(T)} seconds.`
-            : src.enclosed ? `Heat the ${src.name.toLowerCase()} to ${degrees(dial(s, T))}${top.warm && !top.sides ? `, with the ${top.name.toLowerCase()} inside` : ''}.` : `Heat the ${where} to ${degrees(T)}.`);
+            : src.enclosed ? `Heat the ${src.name.toLowerCase()} to ${degrees(dial(s, T))}${top.warm && (!top.sides || cover) ? `, with the ${pot}${cover ? ' and its lid' : ''} inside` : ''}.` : `Heat the ${where} to ${degrees(T)}.`);
         }
         text = bits.join(' '); cue = has(s, 'boil') ? 'A steady, rolling boil.' : has(s, 'griddle') ? 'A drop of water skitters.' : 'Fully hot before anything goes in.';
         if (top.care && T && !src.plate) safety.push(top.care);
@@ -71,12 +73,15 @@ export function write(s: State): Step[] {
       case 'boil': title = 'Boil'; text = `${has(s, 'bath') ? `Stir ${Math.round(a(s, 'bath') * 10)} g baking soda into each liter of water, a little at a time because it foams. ` : ''}Boil ${span(a(s, 'boil'))}${dryMinutes(s) ? ', turning once, then drain' : ', then drain'}.`; cue = dryMinutes(s) ? 'A slightly puffed, shiny skin.' : 'Tender, with no raw white line in the middle.'; break;
       case 'steam': title = 'Steam'; text = `Steam ${time}, with space between pieces.`; cue = 'Puffed and springy.'; break;
       case 'top': title = 'Finish the top'; text = `${uses.length ? `Add ${items}` : ''}${uses.length && shape === 'slab' && has(s, 'topOil') ? ', and drizzle over the saved oil' : uses.length ? '' : 'Drizzle over the saved oil and dimple the dough with your fingertips'}.`; cue = 'An even coat.'; break;
+      case 'covered': title = 'Bake with the lid on'; text = `${top.warm ? `Lower the dough into the hot ${pot}, put` : 'Put'} the lid on and bake ${time}. The trapped steam keeps the outside soft, so it can rise fully.`; cue = 'Fully risen, still pale and a little shiny.';
+        safety.push(`The ${pot} and its lid are as hot as the oven. Use dry oven gloves, and tip the lid away from you when it comes off.`); break;
       case 'cook': {
-        const each = dryMinutes(s), few = guess ? .7 : .9, more = guess ? 1.4 : 1.12;
+        const each = dryMinutes(s) * (split ? 1 - cover : 1), few = guess ? .7 : .9, more = guess ? 1.4 : 1.12;
         const range = each < 6 ? span(each) : `${Math.max(1, Math.round(each * few))} to ${Math.round(each * more)} minutes`;
-        title = has(s, 'bake') ? 'Bake' : has(s, 'fry') ? 'Fry' : 'Cook';
-        text = has(s, 'bake') ? `${shape === 'case' ? 'Line with paper and baking beans for the first 13 minutes, then lift them out. ' : ''}Bake ${range} in all${src.even < .6 ? ', turning it around halfway' : ''}.`
+        title = split ? 'Bake with the lid off' : has(s, 'bake') ? 'Bake' : has(s, 'fry') ? 'Fry' : 'Cook';
+        text = split ? `Take the lid off and bake ${range} more, until the crust is dry and crackly.` : has(s, 'bake') ? `${shape === 'case' ? 'Line with paper and baking beans for the first 13 minutes, then lift them out. ' : ''}Bake ${range} in all${src.even < .6 ? ', turning it around halfway' : ''}.`
           : has(s, 'fry') ? `Fry ${range} in all, turning once. Drain on a rack.` : `Cook ${range} in all, flipping halfway${batter ? ', once bubbles break on top' : ''}.`;
+        if (cover && !split) text += cover >= .97 ? ' Keep the lid on the whole time.' : ` Each time, keep the lid on for the first ${span(dryMinutes(s) * cover)}, then take it off.`;
         if (has(s, 'bake')) {
           const { holds, turns, pair } = loading(s), n = panfuls(s), over = n > holds * 1.1;
           if (over) text += ` This is more than ${holds > 1 ? 'that holds' : 'one pan holds'}, so use a bigger one or bake it in ${Math.ceil(n / 1.1)} batches.`;

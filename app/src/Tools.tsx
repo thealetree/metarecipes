@@ -1,6 +1,6 @@
-import { createSignal, For, Show, type JSX } from 'solid-js';
+import { createMemo, createSignal, For, Show, type JSX } from 'solid-js';
 import type { Id } from '../../packages/engine/src/index.ts';
-import { canPair, loading, LOADS, SIZES, SOURCES, SURFACES, vesselWidth, wayOf, WAYS, type Way } from '../../packs/bread/src/index.ts';
+import { canPair, crusty, loading, LOADS, SIZES, SOURCES, SURFACES, vesselWidth, wayOf, WAYS, type Crusty, type Way } from '../../packs/bread/src/index.ts';
 import { Row } from './Row.tsx';
 import * as S from './store.ts';
 import { FORM } from './words.ts';
@@ -51,6 +51,8 @@ export function Tools() {
   const load = () => (pick('loads') === 'pair' && !loading(S.state()).pair ? '2' : pick('loads'));
   // An oven chosen for a pot means baking it.
   const flame = (v: Id) => (src[v]?.open === false ? S.cookIt('bake', v) : S.pick('burner', v));
+  // Only looked at once a knob is let go, so it never flickers.
+  const lid = createMemo<Crusty | null>(old => (S.dragging() ? old : crusty(S.state())), null);
   const Tile = (p: { k: string; name: string; options: Option[]; note?: string; now?: Id; choose?: (v: Id) => void }) => { const cur = () => p.now ?? pick(p.k); return <>
     <button class="tool" data-tip={`tile:${p.k}`} aria-expanded={open() === p.k} aria-label={`${p.name}: ${p.options.find(o => o[0] === cur())?.[1]}`} onClick={() => setOpen(open() === p.k ? null : p.k)}><Icon id={p.k === 'form' && pick('form') === 'sheet' ? 'sheet_' : cur()} /><span class="soft">{p.name}</span><b>{p.options.find(o => o[0] === cur())?.[1]}</b><Show when={p.note}><span class="soft">{p.note}</span></Show></button>
     <Show when={open() === p.k}><div class="shelf" role="group" aria-label={p.name}><div><For each={p.options}>{([v, n]) => <button data-tip={`${p.k === 'burner' ? 'source' : p.k === 'pot' ? 'surface' : p.k}:${v}`} aria-pressed={cur() === v} onClick={() => { (p.choose ?? (x => S.pick(p.k, x)))(v); setOpen(null); }}><Icon id={p.k === 'form' && v === 'sheet' ? 'sheet_' : v} />{n}</button>}</For></div></div></Show></>; };
@@ -62,5 +64,6 @@ export function Tools() {
     <Tile k="form" name="Shape" options={Object.entries(FORM)} />
     <button class="tool" data-tip="tile:mixing" aria-pressed={on('mixer')} onClick={() => S.flip('bread:mixer', !on('mixer'))}><Icon id={on('mixer') ? 'mixer' : 'hands'} /><span class="soft">Mixing</span><b>{on('mixer') ? 'Stand mixer' : 'By hand'}</b></button>
   </div>
+  <Show when={lid()}>{c => <div class="advice"><p>{c().text}</p><button class="outline" data-tip="crusty" onClick={() => S.take(c().state)}>{c().name}<span class="soft"> Crispness +{Math.round(c().gain)}</span></button></div>}</Show>
   <ul class="rows two kitchen"><Row id="bread:room" /><Row id="bread:altitude" /></ul></section>;
 }

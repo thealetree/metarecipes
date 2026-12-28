@@ -164,8 +164,8 @@ test('welcome: greets, never drops you into a recipe, and brings you back to you
   await page.goBack(); await page.getByRole('button', { name: 'Back to my rustic loaf' }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf'); expect(e).toEqual([]);
 });
 test('the name opens every food as a picture', async ({ page }) => {
-  await start(page); await page.locator('h1 .name').click(); await expect(page.locator('dialog .card')).toHaveCount(37);
-  expect(await page.locator('dialog .card .art g').count()).toBeGreaterThanOrEqual(37);
+  await start(page); await page.locator('h1 .name').click(); await expect(page.locator('dialog .card')).toHaveCount(38);
+  expect(await page.locator('dialog .card .art g').count()).toBeGreaterThanOrEqual(38);
   if (process.env['SHOTS']) for (const [w, h] of [[360, 780], [1280, 900]] as const) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env['SHOTS']}/picker-${w}.png` }); }
   if (process.env['SHOTS']) { await page.addStyleTag({ content: 'dialog{height:3400px!important;position:absolute!important}' }); await page.setViewportSize({ width: 1280, height: 3400 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/gallery.png` }); }
   await page.keyboard.press('Escape'); await expect(page.locator('dialog .card')).toHaveCount(0); await expect(page.locator('h1')).toHaveText('Focaccia');
@@ -266,4 +266,22 @@ test('dough that outgrows its pan gets offers, and nothing jumps while turning',
 });
 test('a recipe saved before batches existed still opens', async ({ page }) => {
   await start(page, 'Butter cake'); await page.evaluate(() => { const k = 'metarecipes-current', x = JSON.parse(localStorage.getItem(k)!); delete x.state.pick.loads; localStorage.setItem(k, JSON.stringify(x)); }); await page.reload(); await expect(page.locator('h1')).toHaveText('Butter cake'); await expect(page.getByRole('button', { name: 'Batches: Two pans at once' })).toBeVisible();
+});
+
+test('a rustic loaf bakes with the lid on, then off, and the lid can be changed', async ({ page }) => {
+  const e = errors(page); await page.setViewportSize({ width: 1280, height: 1000 }); await start(page, 'Rustic loaf');
+  await expect(page.locator('.knob', { hasText: 'Hole size' })).toBeVisible(); await page.waitForTimeout(900); if (process.env['SHOTS']) await page.locator('.hero').screenshot({ path: `${process.env['SHOTS']}/rustic-1280.png` });
+  const row = page.locator('.rows li', { hasText: 'Lid on' }); await expect(row.locator('b')).toHaveText(/^\d+ min$/);
+  await expect(page.locator('.steps')).toContainText('Bake with the lid on'); await expect(page.locator('.steps')).toContainText('Bake with the lid off');
+  const was = await row.locator('b').innerText(); await page.getByRole('button', { name: 'More lid on' }).click(); await expect.poll(() => row.locator('b').innerText()).not.toBe(was);
+  // On a stone there is no lid to speak of, but one is suggested.
+  await page.getByRole('button', { name: /^Cooked in or on:/ }).click(); await page.getByRole('group', { name: 'Cooked in or on' }).getByRole('button', { name: 'Baking stone' }).click();
+  await expect(row).toHaveCount(0); await expect(page.locator('.steps')).not.toContainText('lid on');
+  const hint = page.locator('.advice'); await expect(hint).toContainText('Dutch oven'); await hint.scrollIntoViewIfNeeded(); if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/lid-hint.png` });
+  await hint.getByRole('button').click(); await expect(row).toHaveCount(1); await expect(hint).toHaveCount(0); expect(e).toEqual([]);
+});
+test('hole size opens and closes the crumb', async ({ page }) => {
+  for (const [f, shot] of [['Sandwich loaf', 'holes-low'], ['Pan de cristal', 'holes-high'], ['Focaccia', 'holes-mid']] as const) { await page.evaluate(() => localStorage.clear()).catch(() => {}); await start(page, f); await page.waitForTimeout(500); if (process.env['SHOTS']) await page.locator('.hero').screenshot({ path: `${process.env['SHOTS']}/${shot}.png` }); }
+  const k = page.getByRole('slider', { name: 'Hole size', exact: true }), value = () => k.getAttribute('aria-valuenow').then(Number), from = await value();
+  await k.focus(); for (let i = 0; i < 12; i++) await k.press('ArrowUp'); await expect.poll(value).toBeGreaterThan(from + 5);
 });

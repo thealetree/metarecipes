@@ -16,7 +16,8 @@ const top = (x: number) => (x < .9 ? x : 1 - .1 * Math.exp(-(x - .9) / .1));
 export function traits(s: State): Record<string, number> {
   const d = dough(s), g = d.gluten, c = d.c;
   const bite = sat(2.4 * (g * (1 - .3 * d.air) + .22 * d.eggSet * (d.wetCook ? 1 : .15) + (d.wetCook ? .12 : 0)) * (.35 + .65 * sig((d.damp - .12) * 22)));
-  const crisp = d.dry ? sat(1.5 * (d.brown * .75 + d.loss * .75) * (has(s, 'fry') ? 1.5 : 1) * (1 - .55 * sig((d.damp - .37) * 16)) * (1 + .03 * a(s, 'topOil')) * (1 + .15 * d.src.air + .15 * d.top.store * d.top.conduct) * (has(s, 'bake') || has(s, 'fry') ? 1 : .5)) : 0;
+  // An open crumb lets steam out, so its crust dries thinner and crisper.
+  const crisp = d.dry ? sat(1.5 * (d.brown * .75 + d.loss * .75) * (has(s, 'fry') ? 1.5 : 1) * (1 - .55 * sig((d.damp - .37 - .07 * d.holes) * 16)) * (1 + .03 * a(s, 'topOil')) * (1 + .15 * d.src.air + .15 * d.top.store * d.top.conduct) * (has(s, 'bake') || has(s, 'fry') ? 1 : .5)) : 0;
   // Sugar and fat hold on to water, so a thick crumb stays soft and its crust soon follows. Layers stay crisp.
   const inside = Math.max(0, c.fat - a(s, 'topOil')), deep = sat(d.th / 14), plush = sat((c.sugar * .6 + inside) / 30) * deep * (1 - .75 * d.layers);
   const strain = Math.abs(d.wet - 1) * .35 + a(s, 'laminate') * .14 + (1 - d.src.control) * .5 + (1 - d.src.even) * .25 + .1 * sig((a(s, 'yeast') - 1.5) * 5) + (1 - d.tired) + .15 * sig((d.pieces - .3) * 12) + (has(s, 'fry') ? .3 : 0);
@@ -25,12 +26,13 @@ export function traits(s: State): Record<string, number> {
     stretchiness: sat(2.1 * g * (.45 + .7 * d.open) * sig((d.damp - .15) * 16)),
     chewiness: bite,
     airiness: d.air,
+    holes: top(1.55 * d.holes),
     tenderness: sig(3.6 * (.3 - .85 * bite + .4 * d.short + .22 * d.air + .005 * Math.min(40, c.sugar) + a(s, 'scald') * .008 - .1 * d.mix.bran)),
     moistness: sig((d.damp - .32) * 13 + a(s, 'scald') * .03 + (2.2 * sat(c.sugar / 40) + 1.5 * sat(inside / 30)) * deep),
     flakiness: sat(.62 * d.pieces + 2.4 * d.layers) ,
     silkiness: sat((d.wetCook ? 1.35 : .12 + .35 * d.damp) * (.45 + .55 * d.developed) * (1 - .6 * d.mix.bran) * (1 + .25 * d.eggSet + .02 * a(s, 'scald'))),
     thickness: top(Math.log(1 + d.th * (1 + 1.1 * d.air)) / Math.log(150)),
-    crispness: crisp * (1 - .6 * plush),
+    crispness: top(crisp * d.crackle * (1 - .6 * plush)),
     browning: d.brown,
     tanginess: sat(.32 * a(s, 'acid') + a(s, 'starter') * .012 * (1 + a(s, 'cold') / 20 + a(s, 'rise') / 300) + a(s, 'cold') * Math.min(1, a(s, 'yeast') + .1) * .006),
     sweetness: sat(c.sugar / 26),

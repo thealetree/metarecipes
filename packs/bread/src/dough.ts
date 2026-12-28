@@ -75,6 +75,11 @@ export function dryMinutes(s: State): number {
   return 0;
 }
 
+/** Baking in an oven, in something with a lid. Over coals the lid carries heat, so it always stays on there. */
+export const lidded = (s: State) => { const top = surface(s.pick['surface']); return has(s, 'bake') && source(s.pick['source']).enclosed && top.steam >= .6 && !top.steamer; };
+/** The share of the bake spent under the lid, 0 to 1. */
+export const lidShare = (s: State) => (lidded(s) ? a(s, 'lid') / 100 : 0);
+
 /** The shared middle layer. Every knob is read from these, for every food. */
 export function dough(s: State) {
   const c = composition(parts(s)), mix = flourMix(s), wet = c.water / mix.drinks, th = a(s, 'thick');
@@ -99,23 +104,31 @@ export function dough(s: State) {
   // Whipped egg holds air on its own, if the mix is loose enough to fold it through.
   const foam = .95 * sat(a(s, 'egg') / 45) * sat(a(s, 'whip') / 2.5) * sig((wet - 1.4) * 5);
   const open = sig((wet - 1.2) * 5);
-  const oven = has(s, 'bake') ? .9 + .15 * Math.max(top.steam, src.steam) + .12 * top.store * top.conduct + .1 * sat((a(s, 'bake') - 350) / 120) : .9;
+  // A lid traps the dough's own steam. Most of the good is done in the first 20 minutes; after that it only softens and pales the crust.
+  const cover = lidShare(s), early = lidded(s) ? sat(cover * dryMinutes(s) / 10) : 1, steam = top.steam * early;
+  const oven = has(s, 'bake') ? .9 + .15 * Math.max(steam, src.steam) + .12 * top.store * top.conduct + .1 * sat((a(s, 'bake') - 350) / 120) : .9;
   const skin = 1 - .25 * (has(s, 'boil') && !!dryMinutes(s) ? sat(a(s, 'boil') / 1.5) : 0);
   const lift = sat(1.6 * fermented) * tired * gluten ** .6 * (.3 + .9 * open) * skin + .85 * sat(chem / 2.4) * (1 - .35 * short) * (.4 + .6 * sig((wet - .55) * 8)) + foam;
   const air = sat(1.65 * lift * oven) * sat(th / 4);
 
   // Cooking: how much water leaves, how brown and how dry the outside gets.
+  // Big, uneven holes need gas, a wet, stretchy, lean dough and gentle hands. Kneading, fat, sugar, bran and a tight roll in a tin make them small and even.
+  const yeasty = sat(1.6 * fermented) * tired, inner = Math.max(0, c.fat - a(s, 'topOil'));
+  const roomy = { strands: 0, sheet: .3, case: 0, slab: .95, ring: .5, round: .92, loaf: .55, long: 1, disc: .8 }[form(s)];
+  const holes = yeasty * sig((wet - 1.13) * 6) * Math.exp(-a(s, 'knead') / 13) * Math.exp(-(inner + c.sugar * .8) / 16) * (1 - .4 * mix.bran) * sig((gluten - .3) * 9) * sig((air - .3) * 9) * roomy;
   const mins = dryMinutes(s), dry = mins > 0, wetCook = (has(s, 'boil') || has(s, 'steam')) && !dry;
-  const loss = !dry ? 0 : has(s, 'bake') ? sat(mins / (th * 1.7)) : has(s, 'griddle') ? sat(mins / (th * 4)) : sat(mins / (th * 2));
+  const loss = !dry ? 0 : has(s, 'bake') ? sat(mins / (th * 1.7)) * (1 - .12 * cover) : has(s, 'griddle') ? sat(mins / (th * 4)) : sat(mins / (th * 2));
   const solids = 100 + c.fat + c.sugar;
   const kept = wetCook ? c.water + 95 * sat(3 / th + .5) * (has(s, 'boil') ? 1 : .4) : c.water * (1 - loss);
   const damp = kept / (kept + solids);
   const T = a(s, 'bake') || (has(s, 'griddle') ? a(s, 'griddle') + 40 : 0) || (has(s, 'fry') ? a(s, 'fry') + 60 : 0);
   const tint = 1 + Math.min(.6, c.sugar * .02) + (a(s, 'milk') + a(s, 'egg')) * .0015 + a(s, 'malt') * .05 + (has(s, 'boil') ? .08 : 0) + a(s, 'soda') * .15 + .4 * sat(a(s, 'bath') / 2);
-  const brown = dry ? sat((.2 + 1.5 * a(s, 'dark') / 100) * sig((T - 330) / 45) * tint) : 0;
+  const brown = dry ? sat((.2 + 1.5 * a(s, 'dark') / 100) * sig((T - 330) / 45) * tint) * (1 - .5 * cover ** 9) : 0;
+  // Early steam makes a thin, glassy skin that crackles. Never lifting the lid leaves it soft.
+  const crackle = lidded(s) ? (1 + .24 * top.steam * early) * (1 - .62 * cover ** 9) : 1;
   const pieces = a(s, 'butter') / 50 * Math.exp(-a(s, 'knead') / 4) * cold;
   const layers = has(s, 'laminate') ? sat(a(s, 'laminate') / 1.6) * sat(a(s, 'butter') / 22) : 0;
-  return { c, mix, wet, th, gluten, developed, short, eggSet, fermented, tired, sour, chem, open, air, mins, dry, wetCook, loss, damp, brown, pieces, layers, src, top };
+  return { c, mix, wet, th, gluten, developed, short, eggSet, fermented, tired, sour, chem, open, air, holes, crackle, cover, mins, dry, wetCook, loss, damp, brown, pieces, layers, src, top };
 }
 /** How thin and thick each shape can go, in millimeters. */
 export const formRange = (s: State) => ({

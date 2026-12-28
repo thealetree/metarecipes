@@ -3,7 +3,7 @@ import './style.css';
 import { createEffect, createMemo, createSignal, For, Index, Show, type JSX } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { Id } from '../../packages/engine/src/index.ts';
-import { bread, hands, LANDMARKS, typical, write, room } from '../../packs/bread/src/index.ts';
+import { lidded, bread, hands, LANDMARKS, typical, write, room } from '../../packs/bread/src/index.ts';
 import { Art } from './Art.tsx';
 import { Beyond } from './Beyond.tsx';
 import { Tip } from './Tip.tsx';
@@ -54,14 +54,14 @@ function Status() {
 }
 
 function InIt() {
-  const on = (ids: Id[]) => createMemo(() => ids.filter(id => S.state().on[id]), [], { equals: (a, b) => a.join() === b.join() });
+  const on = (ids: Id[]) => createMemo(() => ids.filter(id => S.state().on[id] && (id !== 'bread:lid' || lidded(S.state()))), [], { equals: (a, b) => a.join() === b.join() });
   const food = on(FOOD), how = on(HOW);
   // The list stays open, since people often add more than one thing.
   const add = (id: Id) => S.flip(id, true);
   // Yeast and sourdough starter work alone or together, so where one is, the other is on offer.
   const LIFT = ['bread:yeast', 'bread:starter'], spare = createMemo(() => (LIFT.some(id => S.state().on[id]) ? LIFT.filter(id => !S.state().on[id]) : []), [], { equals: (a, b) => a.join() === b.join() });
   return <section aria-label="What’s in it"><div class="head"><h2>What’s in it</h2><button class="outline" data-tip="add" aria-expanded={adding()} onClick={() => setAdding(!adding())}>{adding() ? 'Done' : '+ Add'}</button></div>
-    <Show when={adding()}><div class="add"><h3>Ingredients</h3><div class="chips"><For each={FOOD.filter(id => !S.state().on[id])}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div><h3>Techniques</h3><div class="chips"><For each={HOW.filter(id => !S.state().on[id] && !COOKING.includes(id))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></div></Show>
+    <Show when={adding()}><div class="add"><h3>Ingredients</h3><div class="chips"><For each={FOOD.filter(id => !S.state().on[id])}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div><h3>Techniques</h3><div class="chips"><For each={HOW.filter(id => !S.state().on[id] && !COOKING.includes(id) && (id !== 'bread:lid' || lidded(S.state())))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></div></Show>
     <ul class="rows two"><For each={food()}>{id => <Row id={id} />}</For><For each={spare()}>{id => <Ghost id={id} />}</For></ul>
     <h3 class="sub">How it’s made</h3>
     <ul class="rows two"><For each={how()}>{id => <Row id={id} />}</For><Row id="bread:thick" /><Show when={['bake', 'griddle', 'fry'].some(x => S.state().on[`bread:${x}`])}><Row id="bread:dark" /></Show></ul>

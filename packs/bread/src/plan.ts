@@ -1,5 +1,5 @@
 import { copy, type PlanStep, type State } from '../../../packages/engine/src/index.ts';
-import { a, dryMinutes, form, has, isBatter, parts, rubbed } from './dough.ts';
+import { a, dryMinutes, form, has, lidShare, isBatter, parts, rubbed } from './dough.ts';
 import { FLOURS, INGREDIENTS } from './controls.ts';
 import { sizeOf, source, surface } from './heat.ts';
 import { loading, panfuls, rounds } from './room.ts';
@@ -42,6 +42,8 @@ export function repan(before: State, after: State): State {
   n.amount[b('thick')] = a(before, 'thick') * (by < 1 ? Math.min(1, by * extra) : by);
   return n;
 }
+/** Whether lid on and lid off are two separate steps. */
+export const splitLid = (s: State) => { const c = lidShare(s); return c > 0 && c < .97 && rounds(s) === 1; };
 export function plan(s: State): PlanStep[] {
   const out: PlanStep[] = [], rub = rubbed(s), batter = isBatter(s), shape = form(s);
   const put = (id: string, minutes: number, wait: boolean, uses: string[] = [], sets: string[] = [], open = false) =>
@@ -74,11 +76,13 @@ export function plan(s: State): PlanStep[] {
   if (has(s, 'boil')) put('boil', a(s, 'boil') + 2, false, [], batter ? ['boil', 'thick'] : ['boil', 'bath']);
   if (has(s, 'steam')) put('steam', a(s, 'steam'), true, [], ['steam']);
   if (last.some(x => has(s, x))) put('top', 2, false, shape === 'slab' && !batter ? ['seeds'] : last);
-  if (dry) put('cook', dryMinutes(s) * rounds(s), !has(s, 'bake'), [], ['bake', 'griddle', 'fry', 'dark', ...(batter ? ['thick'] : [])]);
+  // Under the lid, then without it. In batches the two take turns, so they stay one step.
+  const cover = lidShare(s), split = splitLid(s);
+  if (split) put('covered', dryMinutes(s) * cover, true, [], ['lid']);
+  if (dry) put('cook', dryMinutes(s) * rounds(s) * (split ? 1 - cover : 1), has(s, 'bake'), [], ['bake', 'griddle', 'fry', 'dark', ...(split ? [] : ['lid']), ...(batter ? ['thick'] : [])]);
   // Thin things need no cooling, thick ones ten minutes, and it grows evenly in between.
   const cool = Math.min(10, (a(s, 'thick') - 8) / 1.2);
   if (has(s, 'bake') && cool > 0) put('cool', cool, true);
-  if (out.at(-1)!.id === 'cook') out.at(-1)!.wait = has(s, 'bake');
   return out;
 }
 export const minutes = (s: State) => plan(s).reduce((t, p) => t + p.minutes, 0);
