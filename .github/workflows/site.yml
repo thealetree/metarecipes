@@ -44,8 +44,9 @@ jobs:
       - run: npm run check
       # Also stops if the compressed JavaScript passes 200 KB.
       - run: npm run build
-      # Uses the Chrome that comes with the runner.
-      - run: npx playwright test
+      # Uses the Chrome that comes with the runner. The smoothness tests time every frame, which means nothing on a
+      # shared machine with no screen, so run those on a real computer before pushing: npx playwright test -g "knobs glide"
+      - run: npx playwright test --grep-invert "knobs glide"
       - if: github.ref == 'refs/heads/main' && vars.PUBLISH == 'true'
         uses: actions/upload-pages-artifact@v5
         with:

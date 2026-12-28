@@ -288,10 +288,12 @@ test('hole size opens and closes the crumb', async ({ page }) => {
 });
 
 const amountOf = async (page: Page, name: string) => (await page.locator('.line', { has: page.getByRole('button', { name: new RegExp(`^${name}`) }) }).locator('b').innerText());
+/** The amount once it has stopped gliding, however slow the machine. */
+const settledAmount = async (page: Page, name: string) => { let was = '', same = 0; await expect.poll(async () => { const now = await amountOf(page, name); same = now === was ? same + 1 : 0; was = now; return same; }, { intervals: [300], timeout: 15000 }).toBeGreaterThan(4); return was; };
 test('recipes are saved, reopened, renamed, updated and deleted', async ({ page }) => {
   const e = errors(page); await start(page, 'Rustic loaf');
   await page.getByRole('slider', { name: 'Sourness' }).or(page.getByRole('slider', { name: 'Tanginess' })).first().focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(700); const water = await amountOf(page, 'Water'), starter = await amountOf(page, 'Sourdough starter');
+  const water = await settledAmount(page, 'Water'), starter = await settledAmount(page, 'Sourdough starter');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   const win = page.getByRole('dialog', { name: 'Saved recipes' });
   await win.getByLabel('Name for this recipe').fill('Sunday loaf'); await win.getByRole('button', { name: 'Save this recipe' }).click(); await expect(win.getByRole('status')).toContainText('Saved “Sunday loaf”');
@@ -303,7 +305,7 @@ test('recipes are saved, reopened, renamed, updated and deleted', async ({ page 
   // A change, then Reset goes back to the saved recipe rather than the usual one.
   await page.getByRole('button', { name: 'More water' }).click(); await expect.poll(() => amountOf(page, 'Water')).not.toBe(water);
   await page.getByRole('button', { name: 'Reset' }).click(); await expect.poll(() => amountOf(page, 'Water')).toBe(water);
-  await page.getByRole('button', { name: 'More water' }).click(); await page.waitForTimeout(500); const wetter = await amountOf(page, 'Water');
+  await page.getByRole('button', { name: 'More water' }).click(); const wetter = await settledAmount(page, 'Water');
   await page.getByRole('button', { name: 'Saved', exact: true }).click(); await win.getByRole('button', { name: 'Update “Sunday loaf”' }).click(); await expect(win.getByRole('status')).toContainText('Updated');
   await win.getByRole('button', { name: 'Rename Sunday loaf' }).click(); await win.getByLabel('New name for Sunday loaf').fill('Monday loaf'); await page.keyboard.press('Enter');
   await win.getByRole('button', { name: 'Delete Monday loaf' }).click(); await expect(win.getByRole('button', { name: 'Open Monday loaf' })).toHaveCount(0);
