@@ -74,7 +74,7 @@ main > section + section { padding-top: 72px; }
 a.brand { color: inherit; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
 .hero h1 { height: 60px; display: flex; align-items: center; justify-content: center; font-size: min(50px, calc((100vw - 48px) / (var(--n) * .53))); }
 .name { display: inline-flex; align-items: center; gap: .16em; min-height: 56px; color: inherit; font: inherit; letter-spacing: inherit; white-space: nowrap; } .name svg { width: .42em; height: .42em; min-width: 18px; margin-top: .14em; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; } .name:hover svg { transform: translateY(3px); }
-.hero > .link { margin-top: 12px; }
+.hero > .links { margin-top: 12px; } .hero .blend { flex: 0 1 620px; margin-top: 0; }
 .blend { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: center; max-width: 620px; margin: 12px auto 0; font-size: 16px; } .blend input { grid-column: 1 / -1; grid-row: 1; } .end { font-weight: 600; } .blend .end:first-child { text-align: left; } .blend .end + input + .end { text-align: right; } .blend .link { grid-column: 1 / -1; justify-self: center; }
 dialog { border: 0; padding: 0; color: var(--ink); background: var(--bg); width: min(1040px, 100vw); max-width: none; height: min(860px, 100dvh); max-height: none; margin: auto; border-radius: 20px; overflow: hidden; } dialog[open] { display: flex; flex-direction: column; animation: rise .22s ease-out; } dialog::backdrop { background: rgb(20 26 58 / .45); }
 .top { padding: 16px 24px 12px; border-bottom: 1px solid var(--line); } .top .head { margin: 0 0 4px; } .moods { display: flex; gap: 8px; overflow-x: auto; margin: 0 -24px; padding: 4px 24px; scrollbar-width: none; } .moods button { flex: none; } .outline[aria-pressed=true] { background: var(--set); border-color: var(--set); color: #fff; }
@@ -91,3 +91,13 @@ ul.kitchen { margin-top: 28px; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; } }
 
 .advice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 24px 0 8px; } .advice p { margin: 0; flex: 1 1 280px; }
+
+nav { display: flex; gap: 18px; }
+.save { display: flex; flex-wrap: wrap; gap: 8px; } .save input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); } .save input:focus { border-color: var(--link); outline: 0; } .save .outline { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.word { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 16px; } .none { padding: 32px 0; text-align: center; } .files { padding-top: 28px; }
+.mine { display: flex; flex-direction: column; min-width: 0; } .mine .card { flex: 1; width: 100%; } .mine .card b { overflow-wrap: anywhere; } .mine .save { padding-top: 8px; } .scroll ul.grid { margin-top: 16px; }
+
+.only { display: flex; gap: 14px; align-items: center; min-height: 56px; cursor: pointer; } .only > span { display: grid; font-size: 16px; line-height: 1.35; } .only b { font-size: 18px; }
+.reach { font-size: 16px; min-height: 44px; } .reach .link { min-height: 32px; } .short { margin: 0 0 20px; padding-top: 14px; border-top: 2px solid var(--dot); } .short p { font-weight: 600; } .short p .soft { font-weight: 500; }
+.lacking .outline { border-style: dashed; border-color: var(--soft); color: var(--soft); } .shelf .lack { opacity: .5; }
+.lackrow { display: block; font-size: 14px; font-weight: 500; }

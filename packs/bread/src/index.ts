@@ -21,3 +21,4 @@ export { lidded } from './dough.ts';
 export { hands } from './traits.ts';
 export * from './doors.ts';
 export { write, allergens, span } from './write.ts';
+export * from './stock.ts';

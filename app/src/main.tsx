@@ -9,9 +9,12 @@ import { Beyond } from './Beyond.tsx';
 import { Tip } from './Tip.tsx';
 import { Fit } from './Fit.tsx';
 import { Cook } from './Cook.tsx';
-import { FOOD, Row, setOpenRow, Ghost } from './Row.tsx';
+import { absent, FOOD, Row, setOpenRow, Ghost } from './Row.tsx';
+import { Pantry, setStocking, Short } from './Pantry.tsx';
+import { strict } from './pantry.ts';
 import { Knob } from './Knob.tsx';
 import { Picker, setPicking } from './Picker.tsx';
+import { Saved, setShowing } from './Saved.tsx';
 import { Tools } from './Tools.tsx';
 import { Welcome } from './Welcome.tsx';
 import { settled } from './motion.ts';
@@ -59,9 +62,12 @@ function InIt() {
   // The list stays open, since people often add more than one thing.
   const add = (id: Id) => S.flip(id, true);
   // Yeast and sourdough starter work alone or together, so where one is, the other is on offer.
-  const LIFT = ['bread:yeast', 'bread:starter'], spare = createMemo(() => (LIFT.some(id => S.state().on[id]) ? LIFT.filter(id => !S.state().on[id]) : []), [], { equals: (a, b) => a.join() === b.join() });
+  const LIFT = ['bread:yeast', 'bread:starter'], spare = createMemo(() => (LIFT.some(id => S.state().on[id]) ? LIFT.filter(id => !S.state().on[id] && !absent(id)) : []), [], { equals: (a, b) => a.join() === b.join() });
   return <section aria-label="What’s in it"><div class="head"><h2>What’s in it</h2><button class="outline" data-tip="add" aria-expanded={adding()} onClick={() => setAdding(!adding())}>{adding() ? 'Done' : '+ Add'}</button></div>
-    <Show when={adding()}><div class="add"><h3>Ingredients</h3><div class="chips"><For each={FOOD.filter(id => !S.state().on[id])}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div><h3>Techniques</h3><div class="chips"><For each={HOW.filter(id => !S.state().on[id] && !COOKING.includes(id) && (id !== 'bread:lid' || lidded(S.state())))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></div></Show>
+    <Show when={adding()}><div class="add"><h3>Ingredients</h3><div class="chips"><For each={FOOD.filter(id => !S.state().on[id] && !absent(id))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div>
+      <Show when={FOOD.some(id => !S.state().on[id] && absent(id))}><h3>Not in your pantry</h3><div class="chips lacking"><For each={FOOD.filter(id => !S.state().on[id] && absent(id))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></Show>
+      <button class="link" data-tip="pantry" onClick={() => setStocking(true)}>{strict() ? 'Change your pantry' : 'Set up your pantry'}</button><h3>Techniques</h3><div class="chips"><For each={HOW.filter(id => !S.state().on[id] && !COOKING.includes(id) && (id !== 'bread:lid' || lidded(S.state())))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></div></Show>
+    <Short />
     <ul class="rows two"><For each={food()}>{id => <Row id={id} />}</For><For each={spare()}>{id => <Ghost id={id} />}</For></ul>
     <h3 class="sub">How it’s made</h3>
     <ul class="rows two"><For each={how()}>{id => <Row id={id} />}</For><Row id="bread:thick" /><Show when={['bake', 'griddle', 'fry'].some(x => S.state().on[`bread:${x}`])}><Row id="bread:dark" /></Show></ul>
@@ -103,6 +109,8 @@ function Sure() {
   return <details class="sure"><summary>How sure is this?</summary><p>{cap(S.name().l.name)} starts from the middle of {t().recipes} {t().recipes === 1 ? 'recipe' : 'recipes'} from {t().sites} {t().sites === 1 ? 'source' : 'sources'}{t().recipes < 6 ? ', which is few, so treat it as a first guess' : ''}. All {LANDMARKS.length} foods together draw on {read}. The knob scores are estimates: they follow what’s known about flour, but no one has baked every mix. Trust your eyes over the clock.</p></details>;
 }
 
+const Nav = () => <nav><button class="link" data-tip="saved" aria-haspopup="dialog" onClick={() => setShowing(true)}>Saved</button><button class="link" data-tip="pantry" aria-haspopup="dialog" onClick={() => setStocking(true)}>Pantry</button></nav>;
+
 const here = () => location.hash === '#bread';
 const [inside, setInside] = createSignal(here());
 addEventListener('hashchange', () => { setInside(here()); scrollTo(0, 0); });
@@ -112,11 +120,11 @@ function App() {
   createEffect(() => { document.title = inside() ? `${cap(label().l.name)} · MetaBread` : 'MetaBread'; });
   // A long name gets smaller letters, so it always fits on one line and nothing below it moves.
   const size = () => label().l.name.length + 1.6;
-  return <><Show when={!S.cook()} fallback={<Cook />}><Show when={inside()} fallback={<Welcome enter={enter} />}><header><a class="brand" href="#">MetaBread</a></header>
+  return <><Show when={!S.cook()} fallback={<Cook />}><Show when={inside()} fallback={<Welcome enter={enter} nav={<Nav />} />}><header><a class="brand" href="#">MetaBread</a><Nav /></header>
     <main>
-      <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><Blend /></div>
+      <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><div class="links"><Blend /><Show when={!S.mix()}><button class="link" data-tip="save" onClick={() => setShowing(true)}>Save</button></Show></div></div>
       <Knobs /><InIt /><Tools /><Recipe /><Sure /></main></Show></Show>
-    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Tip /></>;
+    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Tip /></>;
 }
 render(() => <App />, document.getElementById('app')!);
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLInputElement && e.target.type !== 'range') && !S.cook()) { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); } });

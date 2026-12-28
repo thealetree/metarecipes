@@ -285,3 +285,68 @@ test('hole size opens and closes the crumb', async ({ page }) => {
   const k = page.getByRole('slider', { name: 'Hole size', exact: true }), value = () => k.getAttribute('aria-valuenow').then(Number), from = await value();
   await k.focus(); for (let i = 0; i < 12; i++) await k.press('ArrowUp'); await expect.poll(value).toBeGreaterThan(from + 5);
 });
+
+const amountOf = async (page: Page, name: string) => (await page.locator('.line', { has: page.getByRole('button', { name: new RegExp(`^${name}`) }) }).locator('b').innerText());
+test('recipes are saved, reopened, renamed, updated and deleted', async ({ page }) => {
+  const e = errors(page); await start(page, 'Rustic loaf');
+  await page.getByRole('slider', { name: 'Sourness' }).or(page.getByRole('slider', { name: 'Tanginess' })).first().focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(700); const water = await amountOf(page, 'Water'), starter = await amountOf(page, 'Sourdough starter');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const win = page.getByRole('dialog', { name: 'Saved recipes' });
+  await win.getByLabel('Name for this recipe').fill('Sunday loaf'); await win.getByRole('button', { name: 'Save this recipe' }).click(); await expect(win.getByRole('status')).toContainText('Saved “Sunday loaf”');
+  await win.getByRole('button', { name: 'Close' }).click();
+  // Something else entirely, then a fresh visit.
+  await page.locator('h1 .name').click(); await page.getByRole('button', { name: 'Pancakes', exact: true }).click(); await expect(page.locator('h1')).toHaveText('Pancakes');
+  await page.goto('./'); await page.reload(); await page.getByRole('button', { name: 'Saved', exact: true }).click(); await win.getByRole('button', { name: 'Open Sunday loaf' }).click();
+  await expect(page.locator('h1')).toHaveText('Rustic loaf'); await expect.poll(() => amountOf(page, 'Water')).toBe(water); await expect.poll(() => amountOf(page, 'Sourdough starter')).toBe(starter);
+  // A change, then Reset goes back to the saved recipe rather than the usual one.
+  await page.getByRole('button', { name: 'More water' }).click(); await expect.poll(() => amountOf(page, 'Water')).not.toBe(water);
+  await page.getByRole('button', { name: 'Reset' }).click(); await expect.poll(() => amountOf(page, 'Water')).toBe(water);
+  await page.getByRole('button', { name: 'More water' }).click(); await page.waitForTimeout(500); const wetter = await amountOf(page, 'Water');
+  await page.getByRole('button', { name: 'Saved', exact: true }).click(); await win.getByRole('button', { name: 'Update “Sunday loaf”' }).click(); await expect(win.getByRole('status')).toContainText('Updated');
+  await win.getByRole('button', { name: 'Rename Sunday loaf' }).click(); await win.getByLabel('New name for Sunday loaf').fill('Monday loaf'); await page.keyboard.press('Enter');
+  await win.getByRole('button', { name: 'Delete Monday loaf' }).click(); await expect(win.getByRole('button', { name: 'Open Monday loaf' })).toHaveCount(0);
+  await win.getByRole('button', { name: 'Put it back' }).click(); await win.getByRole('button', { name: 'Open Monday loaf' }).click(); await expect.poll(() => amountOf(page, 'Water')).toBe(wetter);
+  expect(e).toEqual([]);
+});
+test('saved recipes go out as a file and come back in', async ({ page, browser }) => {
+  await start(page, 'Bagels'); await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const win = page.getByRole('dialog', { name: 'Saved recipes' }); await win.getByLabel('Name for this recipe').fill('My bagels'); await page.keyboard.press('Enter'); await expect(win.getByRole('status')).toContainText('Saved');
+  const [file] = await Promise.all([page.waitForEvent('download'), win.getByRole('button', { name: 'Download all' }).click()]), text = await (await import('node:fs/promises')).readFile((await file.path())!);
+  const other = await (await browser.newContext()).newPage(), e = errors(other); await other.goto('./'); await other.getByRole('button', { name: 'Saved', exact: true }).click();
+  const w2 = other.getByRole('dialog', { name: 'Saved recipes' }), add = (name: string, buffer: Buffer) => w2.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer });
+  await add('x.json', Buffer.from('{"recipes": 4}')); await expect(w2.getByRole('status')).toContainText('isn’t a MetaRecipes download');
+  await add('a.json', text); await expect(w2.getByRole('status')).toContainText('Added 1 recipe.'); await add('a.json', text); await expect(w2.getByRole('status')).toContainText('1 was already here');
+  // Broken and out-of-range entries are refused or brought into range, never trusted.
+  const x = JSON.parse(text.toString()); x.recipes[0].id = 'odd'; x.recipes[0].name = '<img src=x onerror=alert(1)>'; x.recipes[0].state.amount['bread:water'] = 1e9; x.recipes.push({ name: 'junk' }, null);
+  await add('b.json', Buffer.from(JSON.stringify(x))); await expect(w2.getByRole('status')).toContainText('2 couldn’t be read'); await expect(w2.locator('.card img')).toHaveCount(0);
+  await w2.getByRole('button', { name: 'Open My bagels' }).click(); await expect(other.locator('h1')).toHaveText('Bagels'); expect(e).toEqual([]);
+});
+test('the pantry: foods, swaps and knobs keep to what is there', async ({ page }) => {
+  const e = errors(page); await page.goto('./'); await page.getByRole('button', { name: 'Pantry', exact: true }).click();
+  const win = page.getByRole('dialog', { name: 'Your pantry' }), chip = (n: string) => win.getByRole('button', { name: n, exact: true });
+  await win.getByLabel(/Only use what I have/).check(); await expect(win.getByRole('status')).toContainText('You can make 7 of 38'); await win.getByRole('button', { name: 'Add instant yeast' }).click(); await expect(win.getByRole('status')).toContainText('You can make 22 of 38');
+  await win.getByRole('button', { name: 'Close' }).click(); await page.reload();
+  await page.getByRole('button', { name: 'Pick a food' }).click(); const pick = page.getByRole('dialog', { name: 'Pick a food' });
+  await expect(pick.getByRole('button', { name: 'Biscuits', exact: true })).toContainText('Needs baking powder');
+  await pick.getByRole('button', { name: 'I can make now' }).click(); await expect(pick.locator('.card')).toHaveCount(22); await pick.getByRole('button', { name: 'Focaccia', exact: true }).click();
+  // It arrives made from what is there, and says so.
+  await expect(page.locator('.status')).toContainText('From your pantry: '); await expect(page.locator('.rows').first()).not.toContainText('Bread flour');
+  // Turning a knob right through never brings in something else.
+  await page.getByRole('slider', { name: 'Crispness', exact: true }).focus(); await page.keyboard.press('End'); await page.waitForTimeout(1500); await page.keyboard.press('Home'); await page.waitForTimeout(1500);
+  await expect(page.getByRole('group', { name: 'Missing from your pantry' })).toHaveCount(0);
+  // Adding something on purpose is always allowed, and it is pointed out.
+  await page.getByRole('button', { name: 'Reset' }).click(); await page.getByRole('button', { name: '+ Add' }).click(); await page.getByRole('button', { name: 'Honey', exact: true }).click(); const short = page.getByRole('group', { name: 'Missing from your pantry' });
+  await expect(short).toContainText('You don’t have honey.'); await short.getByRole('button', { name: 'Use sugar instead' }).click(); await expect(short).toHaveCount(0);
+  await page.getByRole('button', { name: 'Honey', exact: true }).click(); await short.getByRole('button', { name: 'I have it' }).click(); await expect(short).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pantry', exact: true }).click(); await expect(chip('Honey')).toHaveAttribute('aria-pressed', 'true'); expect(e).toEqual([]);
+});
+for (const [width, scheme] of [[360, 'light'], [1280, 'light'], [360, 'dark']] as const) test(`saved and pantry windows fit, ${scheme} at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 860 }); await page.emulateMedia({ colorScheme: scheme }); const shot = async (n: string) => { await page.waitForTimeout(500); if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/${n}-${scheme}-${width}.png` }); };
+  const fits = async () => expect(await page.evaluate(() => [...document.querySelectorAll('dialog[open] *, header *')].filter(n => !n.closest('svg, .moods')).map(n => ({ n, r: n.getBoundingClientRect() })).filter(({ n, r }) => r.width && (r.right > innerWidth + 1 || r.left < -1 || n.matches('button:not(.reach button)') && r.height < 43.5)).map(x => x.n.textContent!.slice(0, 30)))).toEqual([]);
+  await start(page, 'Rustic loaf');
+  for (const n of ['Weekend loaf', 'A very long name for the loaf I made when everyone came over', 'Another']) { await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByLabel('Name for this recipe').fill(n); await page.keyboard.press('Enter'); await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible(); await page.keyboard.press('Escape'); }
+  await page.getByRole('button', { name: 'Saved', exact: true }).click(); await fits(); await shot('saved'); await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Pantry', exact: true }).click(); await page.getByLabel(/Only use what I have/).check(); await fits(); await shot('pantry'); await page.keyboard.press('Escape');
+  await shot('top'); await page.getByRole('group', { name: 'Missing from your pantry' }).scrollIntoViewIfNeeded(); await shot('missing');
+});

@@ -1,23 +1,23 @@
 import { batch, createMemo, createSignal } from 'solid-js';
 import { along, applyFix, arrive, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, cookBy, doorway, LANDMARKS, lighter, loaded, nearest, refit, relid, repan, withLid, type Door, type Landmark, type Way } from '../../packs/bread/src/index.ts';
+import { bread, build, cookBy, doorway, LANDMARKS, lighter, nearest, refit, relid, repan, stockName, within, type Door, type Made, type Landmark, type Way } from '../../packs/bread/src/index.ts';
 import { leap } from './motion.ts';
+import * as P from './pantry.ts';
+import { recover, recoverKnobs } from './recover.ts';
+import type { Kept } from './saved.ts';
 import type { Ask, Reply } from './worker.ts';
 
 const KEEP = 'metarecipes-current';
-type Saved = { v: 1; state: State; knobs: Id[]; cook: Session | null; pin?: Pin | null };
+type Saved = { v: 1; state: State; knobs: Id[]; cook: Session | null; pin?: Pin | null; origin?: Kept | null };
 type Snap = { state: State; knobs: Id[]; pin: Pin | null };
 const first = LANDMARKS.find(l => l.id === 'focaccia')!;
 
 function restore(): Saved {
   try {
-    const x = JSON.parse(localStorage.getItem(KEEP)!) as Saved, all = bread.controls.map(c => c.id);
-    // Recipes saved before batches were a choice.
-    if (x.v === 1 && !x.state.pick['loads']) { x.state.pick['loads'] = 'one'; x.state = loaded(x.state); }
-    // Recipes saved before the lid was part of the bake.
-    if (x.v === 1 && x.state.on['bread:lid'] === undefined) { x.state.on['bread:lid'] = false; x.state.amount['bread:lid'] = 60; x.state = withLid(x.state); }
-    if (x.v === 1 && all.every(id => typeof x.state.on[id] === 'boolean' && Number.isFinite(x.state.amount[id])) && Object.keys(bread.picks).every(k => bread.picks[k]!.includes(x.state.pick[k]!)) && Number.isFinite(x.state.timeCeiling)
-      && x.knobs.every(k => bread.traits.some(t => t.id === k))) return { ...x, pin: x.pin && Number.isFinite(x.pin.value) && bread.traits.some(t => t.id === x.pin!.trait) ? x.pin : null };
+    const x = JSON.parse(localStorage.getItem(KEEP)!) as Saved, was = recover(x.state), from = x.origin && recover(x.origin.state);
+    // Someone partway through cooking carries on with exactly the recipe they began.
+    const cook = x.cook && recover(x.cook.recipe) && recover(x.cook.now) && Array.isArray(x.cook.actual) ? { ...x.cook, recipe: recover(x.cook.recipe)!, now: recover(x.cook.now)! } : null;
+    if (was) return { v: 1, state: was, knobs: recoverKnobs(x.knobs, was), cook, pin: x.pin && Number.isFinite(x.pin.value) && bread.traits.some(t => t.id === x.pin!.trait) ? x.pin : null, origin: from ? { ...x.origin!, state: from } : null };
   } catch { /* nothing saved, or it can't be read */ }
   return { v: 1, state: build(bread, first), knobs: first.knobs, cook: null };
 }
@@ -44,6 +44,8 @@ export const [crossed, setCrossed] = createSignal<string | null>(null);
 /** The food a turning knob has just arrived at. */
 export const [arrived, setArrived] = createSignal<{ trait: Id; name: string } | null>(null);
 export const [cook, setCook] = createSignal<Session | null>(saved.cook);
+/** The saved recipe this one was opened from, as it was then. */
+export const [origin, setFrom] = createSignal<Kept | null>(saved.origin ?? null);
 export const [dragging, setDragging] = createSignal(false);
 
 export const feel = createMemo(() => bread.measure(state()));
@@ -65,7 +67,7 @@ function rebase() {
   version++; tracks = new Map();
   ask(pathfinder, { kind: 'base', version, base: state(), ahead: problem() ? [] : knobs(), pin: pin() });
   const c = cook();
-  if (begun()) try { localStorage.setItem(KEEP, JSON.stringify({ v: 1, state: state(), knobs: knobs(), cook: c, pin: pin() } satisfies Saved)); } catch { /* private window: carry on unsaved */ }
+  if (begun()) try { localStorage.setItem(KEEP, JSON.stringify({ v: 1, state: state(), knobs: knobs(), cook: c, pin: pin(), origin: origin() } satisfies Saved)); } catch { /* private window: carry on unsaved */ }
 }
 
 /**
@@ -104,7 +106,7 @@ function past(s: State, trait: Id, dir: 1 | -1): Door | null {
   const at = bread.measure(s)[trait]!;
   if (dir > 0 ? at > 98.5 : at < 1.5) return null;
   if (back && back.trait === trait && back.dir === -dir) { const home = bread.measure(back.state)[trait]!; if ((home - at) * dir > 1) return { trait, dir, state: back.state, value: home, food: nearest(bread, back.state)[0]!.l.id, extra: null }; }
-  return doorway(bread, s, trait, dir, pin());
+  return doorway(bread, s, trait, dir, pin(), P.strict() ? { foods: P.kitchen()!.foods, ok: x => P.fits(x, s) } : null);
 }
 /** Say what the recipe has become since the knob was grabbed. */
 function tell() {
@@ -219,13 +221,21 @@ export function flip(id: Id, on: boolean) { const r = toggle(bread, state(), id,
 export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const pan = ['surface', 'size', 'source'].includes(k), r = settle(bread, pan ? relid(state(), repan(state(), s)) : s); go(pan || k === 'form' ? lighter(r.state) : r.state, r.notes); }
 /** Take up an offer about the pan or batches. */
 export const take = (s: State) => go(s);
+/** What was swapped for what, in a sentence. */
+const swapped = (m: Made) => { const say = m.swaps.map(w => `${stockName(bread, w.to ?? w.from).toLowerCase()}${w.to ? ` for ${stockName(bread, w.from).toLowerCase()}` : ' left out'}`); return say.length ? `From your pantry: ${say.join(', ').replaceAll('dutch', 'Dutch')}.` : null; };
+export function takeSwaps(m: Made) { go(m.state); setCrossed(swapped(m)); }
 export function lock(id: Id) { const s = copy(state()); s.locks = s.locks.includes(id) ? s.locks.filter(x => x !== id) : [...s.locks, id]; setState(s); rebase(); }
 export function fix(f: Fix) { const r = applyFix(bread, state(), f); go(r.state, r.notes); }
 /** Cook it another way. An oven or a burner chosen here comes along. */
 export function cookIt(way: Way, heat?: Id) { const s = refit(state(), cookBy(bread, state(), way, heat)); go(s, [], snap(), nearest(bread, s)[0]!.l === name().l ? knobs() : showing(s, null)); }
-export function open(l: Landmark) { setBegun(true); const was = snap(); setPin(null); go(build(bread, l), [], was, l.knobs); setBefore(state()); }
-/** Back to the food as it first came. */
-export const reset = () => open(name().l);
+export function setOrigin(r: Kept | null) { setFrom(r); rebase(); }
+export function openKept(r: Kept) { setBegun(true); const was = snap(); setPin(null); setFrom(r); go(copy(r.state), [], was, r.knobs); setBefore(state()); }
+export function open(l: Landmark) { setBegun(true); const was = snap(); setPin(null); setFrom(null);
+  // With the pantry in use, a food arrives made from what is there, and says what was swapped.
+  const s = build(bread, l), m = P.strict() ? within(bread, s, P.stock()) : null;
+  go(m?.state ?? s, [], was, l.knobs); setBefore(state()); if (m) setCrossed(swapped(m)); }
+/** Back to the saved recipe it was opened from, or the food as it first came. */
+export const reset = () => { const o = origin(); o ? openKept(o) : open(name().l); };
 export function scaleTo(flour: number) { const s = copy(state()); s.scale = { by: 'flour', value: Math.min(5000, Math.max(50, flour)) }; go(s); }
 
 export function undo() { const p = undos().at(-1); if (!p) return; back = null; const now = snap(); batch(() => { clear(); setPast(x => x.slice(0, -1)); setAhead(x => [...x, now]); setBefore(p.state); setState(p.state); setKnobs(p.knobs); setPin(p.pin); }); rebase(); }
@@ -234,13 +244,14 @@ export function redo() { const n = ahead().at(-1); if (!n) return; back = null; 
 /** Somewhere unexpected but makeable, a short walk from one of the known foods. */
 export function surprise() {
   setBegun(true);
-  const l = LANDMARKS[Math.floor(Math.random() * LANDMARKS.length)]!;
-  let s = build(bread, l);
+  // From what is in the pantry, when that is in use and enough for something.
+  const k = P.kitchen(), can = LANDMARKS.filter(l => !k || k.foods.has(l.id)), from = can.length ? can : LANDMARKS, l = from[Math.floor(Math.random() * from.length)]!;
+  let s = (can.length && k?.foods.get(l.id)) || build(bread, l);
   const extras = ['wholeWheat', 'spelt', 'rye', 'seeds', 'herbs', 'honey', 'starter', 'malt', 'semolina', 'milk'].sort(() => Math.random() - .5).slice(0, 2);
-  for (const id of extras) { const t = toggle(bread, s, `bread:${id}`, true).state; if (!bread.problem(t)) s = roomy(t); }
+  for (const id of extras) { const t = toggle(bread, s, `bread:${id}`, true).state; if (!bread.problem(t) && P.fits(t, s)) s = roomy(t); }
   const knob = l.knobs[Math.floor(Math.random() * l.knobs.length)]!, now = bread.measure(s)[knob]!;
   const t = along(bread, s, trace(bread, s, knob, 5), now + (now > 50 ? -1 : 1) * (15 + Math.random() * 20));
-  const was = snap(); setPin(null); go(bread.problem(t) ? s : t, [], was, l.knobs); setBefore(state());
+  const was = snap(); setPin(null); setFrom(null); go(bread.problem(t) ? s : t, [], was, l.knobs); setBefore(state());
 }
 
 /* ---------- blending: a slide from this recipe toward another food ---------- */
@@ -250,7 +261,7 @@ let slide: Snap | null = null;
 export function blendWith(l: Landmark) {
   const from = state(), here = name().l;
   setBegun(true); clear();
-  setMix({ from, name: here, to: l, goal: build(bread, l), knobs: knobs(), t: 0 });
+  setMix({ from, name: here, to: l, goal: P.kitchen()?.foods.get(l.id) ?? build(bread, l), knobs: knobs(), t: 0 });
   slideTo(.5); slid();
 }
 export function slideTo(t: number) {

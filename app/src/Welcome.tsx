@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
 import { blend } from '../../packages/engine/src/index.ts';
 import { bread, known, LANDMARKS } from '../../packs/bread/src/index.ts';
 import { Art } from './Art.tsx';
@@ -8,12 +8,12 @@ import { cap } from './words.ts';
 
 const TOUR = ['sourdough', 'focaccia', 'bagels', 'croissants', 'pancakes', 'eggNoodles', 'challah', 'sponge', 'naan', 'pretzels'];
 /** The front door: one dough that keeps becoming something else, and a few easy ways in. */
-export function Welcome(p: { enter: () => void }) {
+export function Welcome(p: { enter: () => void; nav: JSX.Element }) {
   const foods = TOUR.map(id => known(bread).find(f => f.l.id === id)!), [at, setAt] = createSignal(0);
   // It leans toward the next food before it changes over, the way the real recipe does.
   const now = () => { const i = Math.floor(at()) % foods.length, a = foods[i]!, b = foods[(i + 1) % foods.length]!, t = at() % 1; const s = t ? blend(bread, a.s, b.s, t * .5) : a.s; return { l: a.l, s: s.pick['form'] === a.s.pick['form'] ? s : a.s }; };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const t = setInterval(() => { if (!document.hidden) setAt(x => x + .5); }, 1700); onCleanup(() => clearInterval(t)); }
-  return <><header><span class="brand">MetaBread</span></header><main class="welcome">
+  return <><header><span class="brand">MetaBread</span>{p.nav}</header><main class="welcome">
     <h1>One dough. Every&nbsp;bread.</h1>
     <p class="lead">Start with something you know, then turn it chewier, crisper or sweeter. The whole recipe follows.</p>
     <div class="morph"><Art state={now().s} feel={bread.measure(now().s)} look={now().l.look} label="" /><p aria-hidden="true">{cap(now().l.name)}</p></div>

@@ -77,3 +77,11 @@
 - **The lid is a share of the bake,** shown in minutes, so it scales when the bake gets longer. It feeds rise, browning and crispness, and the knobs can move it. It counts only in an oven, in something with a lid. Over coals the lid carries the heat, so it stays on.
 - **Lid on and lid off are separate steps,** except in batches, where they take turns.
 - **A lid is suggested, never assumed,** for lean round loaves that lack one.
+
+## Saved recipes and the pantry (Dec 28 2026)
+- **Where they live:** the browser's own database (IndexedDB), under the site rather than MetaBread, so later parts can share them. The recipe being worked on is still kept separately.
+- **Files:** Download all writes one JSON file. Adding from a file never replaces anything: an identical recipe is skipped and a changed one comes in as a copy. Files are read as untrusted: only known fields, only in range.
+- **Reset** on a recipe opened from Saved goes back to the saved version.
+- **The pantry is off until used.** Marking something turns it on. Then foods are made from what is there, with stand-ins named, and knobs, doorways, Surprise me and pan offers never bring in anything missing. Adding something by hand is always allowed and is pointed out.
+- **Stand-ins** are judged by the model: a swap counts only if the result still works and is still recognized as the same food. Butter that is layered or rubbed in, and egg that is whipped, have none. The ratios are reasoned, not sourced.
+- **Recipes from sites that refuse Claude** were taken out, and new pages are checked against each site's rules first.

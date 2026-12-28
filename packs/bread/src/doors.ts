@@ -54,11 +54,14 @@ const EXTRAS = ['sugar', 'honey', 'butter', 'oil', 'egg', 'milk', 'acid', 'malt'
 /** What lies past a knob's limit. `food` is set when it becomes something else. */
 export type Door = { trait: Id; dir: 1 | -1; state: State; value: number; food: Id | null; extra: { id: Id; on: boolean } | null };
 
+/** Only what is in the pantry: which recipes it allows, and each food as it would be made from it. */
+export type Kitchen = { ok: (s: State) => boolean; foods: ReadonlyMap<Id, State> };
+
 /**
  * The smallest real change that lets a knob go further: one thing in or out, or the closest food that has more of it.
  * Nothing is applied here. The person sees what would change, and pushes on or not.
  */
-export function doorway(pack: Pack, base: State, trait: Id, dir: 1 | -1, pin: Pin | null = null): Door | null {
+export function doorway(pack: Pack, base: State, trait: Id, dir: 1 | -1, pin: Pin | null = null, kitchen: Kitchen | null = null): Door | null {
   const m = pack.measure(base), here = m[trait]!, near = nearest(pack, base), now = near[0]!.l, mins = pack.minutes(base), other = pin && pin.trait !== trait ? pin : null;
   if ((dir > 0 ? 100 - here : here) < 1.5) return null;
   const keys = Object.keys(m).filter(k => k !== trait && !['effort', 'forgiveness', 'keeping', 'smokiness'].includes(k));
@@ -72,7 +75,7 @@ export function doorway(pack: Pack, base: State, trait: Id, dir: 1 | -1, pin: Pi
     if (base.locks.includes(id) || on && (x === 'powder' ? base.on[b('yeast')] || base.on[b('starter')] : x === 'yeast' && base.on[b('powder')])) continue;
     const t = mended(pack, toggle(pack, base, id, on).state);
     // Only a small step: the same shape, cooked the same way.
-    if (!t || t.on[id] !== on || t.pick['form'] !== base.pick['form'] || wayOf(t) !== wayOf(base) || t.locks.length !== base.locks.length) continue;
+    if (!t || t.on[id] !== on || t.pick['form'] !== base.pick['form'] || wayOf(t) !== wayOf(base) || t.locks.length !== base.locks.length || kitchen && !kitchen.ok(t)) continue;
     const s = keep(t), n = pack.measure(s);
     if ((n[trait]! - here) * dir < 4) continue;
     found.push({ cost: cost(n, pack.minutes(s)) + 1.5, go: () => { const l = nearest(pack, s)[0]!.l; return { trait, dir, state: s, value: n[trait]!, food: l === now ? null : l.id, extra: { id, on } }; } });
@@ -81,20 +84,21 @@ export function doorway(pack: Pack, base: State, trait: Id, dir: 1 | -1, pin: Pi
   // Of the ways that help, offer the one that helps most.
   if (!base.locks.length) {
     const flat = (x: State) => (x.pick['form'] === 'strands' ? 'sheet' : x.pick['form']);
-    const ways = (['bake', 'griddle', 'steam', 'boil'] as Way[]).filter(w => w !== wayOf(base)).map(w => { const s = keep(cookBy(pack, base, w)), n = pack.measure(s); return { s, n, l: nearest(pack, s)[0]!.l, gain: (n[trait]! - here) * dir }; }).filter(x => x.l !== now && x.gain >= 6).sort((x, y) => y.gain - x.gain);
+    const ways = (['bake', 'griddle', 'steam', 'boil'] as Way[]).filter(w => w !== wayOf(base)).map(w => { const s = keep(cookBy(pack, base, w)), n = pack.measure(s); return { s, n, l: nearest(pack, s)[0]!.l, gain: (n[trait]! - here) * dir }; }).filter(x => x.l !== now && x.gain >= 6 && (!kitchen || kitchen.ok(x.s))).sort((x, y) => y.gain - x.gain);
     const w = ways[0];
     if (w) found.push({ cost: cost(w.n, pack.minutes(w.s)) + 2 + (flat(w.s) === flat(base) ? 0 : 8), go: () => ({ trait, dir, state: w.s, value: w.n[trait]!, food: w.l.id, extra: null }) });
   }
   for (const { l, typical, distance } of near) {
     if (l === now || (typical[trait]! - here) * dir < 6) continue;
-    const to = known(pack).find(k => k.l === l)!.s, apart = distance - Math.sqrt(Object.keys(m).filter(k => keys.includes(k) || k === trait).reduce((t, k) => t + (m[k]! - typical[k]!) ** 2, 0) / (keys.length + 1));
+    const to = kitchen ? kitchen.foods.get(l.id) : known(pack).find(k => k.l === l)!.s; if (!to) continue;
+    const apart = distance - Math.sqrt(Object.keys(m).filter(k => keys.includes(k) || k === trait).reduce((t, k) => t + (m[k]! - typical[k]!) ** 2, 0) / (keys.length + 1));
     // Fewer things in, out or done differently is a smaller step.
     const swaps = pack.controls.filter(c => base.on[c.id] !== to.on[c.id]).length;
     found.push({ cost: cost(typical, pack.minutes(to)) + apart + swaps, go: () => {
       for (const t of PARTWAY) {
         const y = toward(pack, base, to, t); if (!y) continue;
         const s = keep(y), v = pack.measure(s)[trait]!;
-        if ((v - here) * dir > 2 && !pack.problem(s) && nearest(pack, s)[0]!.l === l) return { trait, dir, state: s, value: v, food: l.id, extra: null };
+        if ((v - here) * dir > 2 && !pack.problem(s) && nearest(pack, s)[0]!.l === l && (!kitchen || kitchen.ok(s))) return { trait, dir, state: s, value: v, food: l.id, extra: null };
       }
       return null;
     } });
