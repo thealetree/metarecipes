@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { change, copy, settle } from '../../../packages/engine/src/index.ts';
-import { bread, SOURCES, SURFACES, write } from '../src/index.ts';
+import { bread, build, LANDMARKS, SOURCES, SURFACES, write } from '../src/index.ts';
 import { food, foods, mend, steps } from './help.ts';
 
 describe('heat', () => {
@@ -40,4 +40,13 @@ describe('heat', () => {
     const s = copy(food('shortcrust')); Object.assign(s.pick, { source: 'electric', surface: 'dutchOven' });
     expect(bread.problem(s)?.fix.pick?.['source']).toBe('home');
   });
+});
+
+it.each(LANDMARKS)('$name: heat is asked for early enough to be ready', l => {
+  const w = write(build(bread, l)), h = w.findIndex(x => x.id === 'heat'); if (h < 0) return;
+  const heat = w[h]!, i = w.findIndex(x => x.heatIn !== undefined);
+  if (!heat.ahead) { expect(i).toBe(-1); return; }
+  expect(i).toBeGreaterThanOrEqual(0); expect(i).toBeLessThan(h); expect(w[i]!.text).toContain('Start the heat');
+  expect(w.slice(i, h).reduce((n, x) => n + x.minutes, 0) - w[i]!.heatIn!).toBeCloseTo(heat.ahead, 6);
+  for (const x of heat.safety) expect(w[i]!.safety).toContain(x);
 });

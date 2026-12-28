@@ -1,3 +1,4 @@
+import { FLOURS } from './controls.ts';
 import type { Id, State } from '../../../packages/engine/src/index.ts';
 import { PANTRY } from '../../../packages/pantry/src/index.ts';
 import { a, dough, dryMinutes, form, has, isBatter, lidShare, perishable, rubbed } from './dough.ts';
@@ -6,7 +7,12 @@ import { grams, plan, splitLid } from './plan.ts';
 import { loading, panfuls } from './room.ts';
 import { measures, type Say } from './say.ts';
 
-export type Step = { id: Id; title: string; text: string; cue: string; minutes: number; wait: boolean; uses: { id: Id; name: string; grams: number }[]; safety: string[] };
+export type Step = { id: Id; title: string; text: string; cue: string; minutes: number; wait: boolean; uses: { id: Id; name: string; grams: number }[]; safety: string[];
+  /** Minutes of this step that overlap the ones before it. */
+  ahead?: number;
+  /** Set on the step during which the heat must be started: how many minutes into it. */
+  heatIn?: number;
+};
 
 export const span = (m: number) => (m < 1 ? `${Math.max(5, Math.round(m * 12) * 5)} seconds` : m < 9.75 ? `${+(Math.round(m * 2) / 2)} minutes`.replace(/^1 minutes/, '1 minute')
   : m < 20 ? `${Math.round(m)} minutes` : m < 100 ? `${Math.round(m / 5) * 5 || 5} minutes` : `${+(Math.round(m / 30) / 2)} hours`);
@@ -16,6 +22,9 @@ export const dial = (s: State, f: number) => f - (source(s.pick['source']).air >
 /** Hand height about five inches above the heat (Kingsford). */
 const handTest = (f: number) => (f >= 450 ? '2 to 4' : f >= 350 ? '5 or 6' : '8 to 10');
 
+const low = (name: string) => name.toLowerCase().replace('dutch', 'Dutch');
+/** A flat base with a tall lid over it, so there are no hot walls to lower the dough past. */
+const domed = (s: State) => ['breadOven', 'cloche'].includes(s.pick['surface']!);
 /** The recipe in words. Timing and order come only from plan(), so the two can't disagree. */
 export function write(s: State, say: Say = measures('g', 'F')): Step[] {
   const degrees = (f: number) => say.temp(f);
@@ -24,10 +33,10 @@ export function write(s: State, say: Say = measures('g', 'F')): Step[] {
   const what = batter ? 'batter' : 'dough', guess = src.control < .5;
   const warmRise = d.fermented > 0;
   const T = a(s, 'bake') || a(s, 'griddle');
-  const scaldG = a(s, 'scald') / 100 * Object.entries(g).filter(([k]) => /Flour|Wheat|spelt|rye|semolina/.test(k)).reduce((t, [, v]) => t + v, 0);
-  const cover = lidShare(s), split = splitLid(s), pot = top.name.toLowerCase();
+  const scaldG = a(s, 'scald') / 100 * Object.entries(g).filter(([k]) => (FLOURS as readonly string[]).includes(k.replace('bread:', ''))).reduce((t, [, v]) => t + v, 0);
+  const cover = lidShare(s), split = splitLid(s), pot = low(top.name);
   const wetName = has(s, 'water') ? 'water' : 'milk';
-  return steps.map(p => {
+  return early(steps.map(p => {
     const uses = p.uses.map(id => ({ id, name: PANTRY[id.replace('bread:', '') as keyof typeof PANTRY].name, grams: g[id] ?? 0 }));
     const items = list(uses.map(u => say.weight(u.grams, u.id) + (/egg/.test(say.weight(u.grams, u.id)) ? '' : ` ${u.name.toLowerCase()}`))), time = span(p.minutes), safety: string[] = [];
     let title = '', text = '', cue = '';
@@ -58,7 +67,7 @@ export function write(s: State, say: Say = measures('g', 'F')): Step[] {
         if (has(s, 'boil') || has(s, 'steam')) bits.push(`Bring a pot of ${has(s, 'boil') && !dryMinutes(s) ? 'salted ' : ''}water to a boil on the ${fire.name.toLowerCase()}.`);
         if (has(s, 'fry')) bits.push(`Heat ${say.inches(2)} of oil to ${degrees(a(s, 'fry'))}, in a pot no more than half full. Use a thermometer.`);
         if (T) {
-          const where = src.plate ? src.name.toLowerCase() : `${top.name.toLowerCase()} ${src.enclosed ? 'in' : 'over'} the ${src.name.toLowerCase()}`;
+          const where = src.plate ? src.name.toLowerCase() : `${low(top.name)} ${src.enclosed ? 'in' : 'over'} the ${src.name.toLowerCase()}`;
           // Scout Life, 12-inch oven: 17 on top and 8 below for 350°F, 19 and 10 for 400°F.
           const more = Math.max(-3, Math.round((T - 350) / 25)), lidded = top.covered && !src.enclosed && has(s, 'bake');
           bits.push(lidded ? `Bring the ${where} to about ${degrees(T)}. For a 12-inch one that takes roughly ${17 + more} charcoal briquettes on the lid and ${8 + more} underneath.` : guess ? `Get the ${where} to about ${degrees(T)}. To check, hold a hand ${say.inches(5)} above the heat: you should last ${handTest(T)} seconds.`
@@ -73,7 +82,7 @@ export function write(s: State, say: Say = measures('g', 'F')): Step[] {
       case 'boil': title = 'Boil'; text = `${has(s, 'bath') ? `Stir ${say.weight(a(s, 'bath') * 10, 'bread:soda')} baking soda into each liter of water, a little at a time because it foams. ` : ''}Boil ${span(a(s, 'boil'))}${dryMinutes(s) ? ', turning once, then drain' : ', then drain'}.`; cue = dryMinutes(s) ? 'A slightly puffed, shiny skin.' : 'Tender, with no raw white line in the middle.'; break;
       case 'steam': title = 'Steam'; text = `Steam ${time}, with space between pieces.`; cue = 'Puffed and springy.'; break;
       case 'top': title = 'Finish the top'; text = `${uses.length ? `Add ${items}` : ''}${uses.length && shape === 'slab' && has(s, 'topOil') ? ', and drizzle over the saved oil' : uses.length ? '' : 'Drizzle over the saved oil and dimple the dough with your fingertips'}.`; cue = 'An even coat.'; break;
-      case 'covered': title = 'Bake with the lid on'; text = `${top.warm ? `Lower the dough into the hot ${pot}, put` : 'Put'} the lid on and bake ${time}. The trapped steam keeps the outside soft, so it can rise fully.`; cue = 'Fully risen, still pale and a little shiny.';
+      case 'covered': title = 'Bake with the lid on'; text = `${domed(s) ? `Set the dough on the hot base of the ${pot}, cover it with the ${top.name === 'Bread oven' ? 'domed lid' : 'dome'}` : `${top.warm ? `Lower the dough into the hot ${pot}, put` : 'Put'} the lid on`} and bake ${time}. The trapped steam keeps the outside soft, so it can rise fully.`; cue = 'Fully risen, still pale and a little shiny.';
         safety.push(`The ${pot} and its lid are as hot as the oven. Use dry oven gloves, and tip the lid away from you when it comes off.`); break;
       case 'cook': {
         const each = dryMinutes(s) * (split ? 1 - cover : 1), few = guess ? .7 : .9, more = guess ? 1.4 : 1.12;
@@ -98,8 +107,20 @@ export function write(s: State, say: Say = measures('g', 'F')): Step[] {
     }
     if (p.id === (rub ? 'rub' : has(s, 'autolyse') ? 'autolyse' : 'mix')) safety.push("Don't taste it raw. Flour can carry harmful bacteria until it's cooked.");
     if ((p.id === 'rise' || p.id === 'rest') && perishable(s) && !rub) safety.push(`With egg or milk in it, keep the total time out of the fridge under ${a(s, 'room') > 90 ? 'an hour' : 'two hours'}.`);
-    return { id: p.id, title, text, cue, minutes: p.minutes, wait: p.wait, uses, safety };
-  });
+    return { id: p.id, title, text, cue, minutes: p.minutes, wait: p.wait, uses, safety, ...(p.ahead ? { ahead: p.ahead } : {}) };
+  }));
+}
+/** Heat that has to be started during an earlier step is asked for there, with its warnings, not after it's needed. */
+function early(steps: Step[]): Step[] {
+  const h = steps.findIndex(x => x.ahead), heat = steps[h];
+  if (!heat) return steps;
+  let left = heat.ahead!, i = h - 1;
+  while (i > 0 && steps[i]!.minutes < left) left -= steps[i--]!.minutes;
+  const at = steps[i]!, wait = Math.max(0, at.minutes - left);
+  at.text += ` ${wait < 2 ? 'Start the heat as you begin this step' : `Start the heat about ${span(left)} before this ends`}. ${heat.text}`;
+  at.safety.push(...heat.safety); at.heatIn = wait;
+  heat.text = `This should be under way by now. ${heat.text}`;
+  return steps;
 }
 /** Everything in the recipe that commonly causes allergies. */
 export const allergens = (s: State) => [...new Set(Object.keys(grams(s)).flatMap(id => (PANTRY[id.replace('bread:', '') as keyof typeof PANTRY] as { allergens?: string[] }).allergens ?? []))];

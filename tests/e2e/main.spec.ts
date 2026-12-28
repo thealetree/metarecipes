@@ -85,7 +85,7 @@ test('a knob turns straight through into another food, and back, without letting
   await expect(h).toHaveText('Crackers'); await expect(page.locator('.now')).toHaveText('crackers'); await expect(page.locator('.beyond')).toHaveCount(0); expect(await v()).toBeGreaterThan(50);
   if (process.env['SHOTS']) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env['SHOTS']}/through-1280.png` }); }
   await page.mouse.move(x, y - 4, { steps: 20 }); await expect(h).toHaveText('Egg noodles'); await expect.poll(rows).toEqual(was); expect(await v()).toBe(0);
-  await page.mouse.move(x, y - 150, { steps: 20 }); await expect(h).toHaveText('Crackers'); await page.mouse.up(); await expect(page.getByRole('status')).toContainText('That made it crackers');
+  await page.mouse.move(x, y - 150, { steps: 20 }); await expect(h).toHaveText('Crackers'); await page.mouse.up(); await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText('That made it crackers');
   await page.getByRole('button', { name: 'Undo' }).click(); await expect(h).toHaveText('Egg noodles'); await expect.poll(rows).toEqual(was); expect(e).toEqual([]);
 });
 test('one long turn can pass through several foods, and retraces them', async ({ page }) => {
@@ -173,10 +173,10 @@ test('the name opens every food as a picture', async ({ page }) => {
 });
 test('blending slides from one food to another, and the name follows', async ({ page }) => {
   const e = errors(page); await start(page); await page.getByRole('button', { name: 'Blend with another food' }).click(); await page.getByRole('button', { name: 'Brioche', exact: true }).click();
-  const s = page.getByRole('slider', { name: /^Blend from/ }), h = page.locator('h1'); await expect(page.locator('.hero > p')).toContainText('halfway');
+  const s = page.getByRole('slider', { name: /^Blend from/ }), h = page.locator('h1'); await expect(page.locator('.hero > p').first()).toContainText('halfway');
   if (process.env['SHOTS']) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env['SHOTS']}/blend.png`, fullPage: true }); }
-  await s.fill('10'); await expect(h).toHaveText('Focaccia'); await expect(page.locator('.hero > p')).toContainText('hint of brioche');
-  await s.fill('30'); await expect(page.locator('.hero > p')).toContainText('drifting toward brioche');
+  await s.fill('10'); await expect(h).toHaveText('Focaccia'); await expect(page.locator('.hero > p').first()).toContainText('hint of brioche');
+  await s.fill('30'); await expect(page.locator('.hero > p').first()).toContainText('drifting toward brioche');
   await s.fill('100'); await expect(h).toHaveText('Brioche'); await page.waitForTimeout(500); await expect(page.locator('.rows b').nth(1)).not.toHaveText('');
   for (let v = 0; v <= 100; v += 10) { await s.fill(String(v)); await expect(page.locator('.status .outline')).toHaveCount(0); } expect(e).toEqual([]);
 });
@@ -186,7 +186,7 @@ test('knobs alone can steer it into another food', async ({ page }) => {
 test('oven, vessel and size are in plain sight, and change the recipe', async ({ page }) => {
   await start(page); const thick = page.locator('.line', { hasText: /^Thickness/ }).locator('b'), was = await thick.textContent();
   await page.getByRole('button', { name: /^Size:/ }).click(); await page.getByRole('button', { name: 'Large', exact: true }).click(); await expect(thick).not.toHaveText(was!);
-  await page.getByRole('button', { name: /^Cooked in or on:/ }).click(); await expect(page.locator('.shelf button')).toHaveCount(21);
+  await page.getByRole('button', { name: /^Cooked in or on:/ }).click(); await expect(page.locator('.shelf button')).toHaveCount(22);
   if (process.env['SHOTS']) { await page.waitForTimeout(300); await page.locator('section[aria-label="Heat and tools"]').screenshot({ path: `${process.env['SHOTS']}/vessels.png` }); }
   await page.getByRole('button', { name: 'Cast iron pan', exact: true }).click(); await page.getByRole('button', { name: /^Heat:/ }).click();
   if (process.env['SHOTS']) { await page.waitForTimeout(300); await page.locator('section[aria-label="Heat and tools"]').screenshot({ path: `${process.env['SHOTS']}/heat.png` }); }
@@ -198,7 +198,7 @@ for (const width of [360, 1280]) test(`timeline parts lift and explain themselve
   await page.setViewportSize({ width, height: 900 }); await start(page); const seg = page.locator('.seg'), n = await seg.count(); await seg.first().scrollIntoViewIfNeeded();
   for (let i = 0; i < n; i++) { await seg.nth(i).hover(); await expect(page.locator('.seg.up')).toHaveCount(1); await page.waitForTimeout(260); const t = (await page.locator('.tip').boundingBox())!; expect(t.x).toBeGreaterThanOrEqual(0); expect(t.x + t.width).toBeLessThanOrEqual(width);
     expect(await seg.nth(i).locator('i').evaluate(x => new DOMMatrix(getComputedStyle(x).transform).m42)).toBeLessThan(-5); }
-  const rise = page.getByRole('button', { name: /^First rise, / }); await rise.click(); const was = await rise.getAttribute('aria-label'); await page.locator('.tip input').fill('700'); await expect(rise).not.toHaveAttribute('aria-label', was!);
+  const rise = page.getByRole('button', { name: /First rise, / }); await rise.click(); const was = await rise.getAttribute('aria-label'); await page.locator('.tip input').fill('700'); await expect(rise).not.toHaveAttribute('aria-label', was!);
   if (process.env['SHOTS']) await page.locator('.recipe').screenshot({ path: `${process.env['SHOTS']}/timeline-${width}.png` });
   await page.keyboard.press('Escape'); await expect(page.locator('.tip')).toHaveCount(0);
 });
@@ -209,7 +209,7 @@ test('a knob fills with its value', async ({ page }) => {
 test('a pinned knob is the main goal: it holds while everything else changes', async ({ page }) => {
   const e = errors(page); await start(page, 'Rustic loaf');
   const v = async (name: string) => Number(await page.getByRole('slider', { name, exact: true }).getAttribute('aria-valuenow')), pin = (name: string) => page.getByRole('button', { name: `Pin ${name} as the main goal` });
-  const was = await v('Airiness'); await pin('airiness').click(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('status')).toContainText(`Airiness is pinned at ${was}`);
+  const was = await v('Airiness'); await pin('airiness').click(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText(`Airiness is pinned at ${was}`);
   // Another knob, dragged by mouse, with the pin checked on the way as well as at the end.
   const b = (await page.getByRole('slider', { name: 'Browning' }).boundingBox())!; await page.mouse.move(b.x + 46, b.y + 46); await page.mouse.down();
   for (const d of [20, 40, 60]) { await page.mouse.move(b.x + 46, b.y + 46 + d, { steps: 5 }); await page.waitForTimeout(250); expect(Math.abs(await v('Airiness') - was)).toBeLessThanOrEqual(2); }
@@ -445,4 +445,14 @@ for (const scheme of ['light', 'dark'] as const) test(`accessibility: every scre
   await page.getByRole('button', { name: 'Start cooking' }).click(); await look('cook'); await page.locator('button.weight').first().click(); await page.getByRole('button', { name: 'More', exact: true }).click(); await look('slip'); await page.getByRole('button', { name: 'Cancel' }).click();
   const next = page.locator('.next .solid'), timer = page.getByRole('button', { name: /^Start a .* timer$/ }); for (let i = 0; i < 25 && await next.innerText() !== 'Done'; i++) { if (i < 5 && await timer.count()) await timer.click(); await next.click(); } await look('timers'); await next.click(); await look('rate');
   expect([...new Set(found)]).toEqual([]);
+});
+
+test('the oven is asked for during the wait before it is needed', async ({ page }) => {
+  await start(page, 'Rustic loaf'); await page.getByRole('button', { name: 'Start cooking' }).click(); const next = page.locator('.next .solid'), h = page.locator('h1');
+  for (let i = 0; i < 9 && await h.innerText() !== 'Fridge'; i++) await next.click();
+  await expect(page.locator('.lead')).toContainText('before this ends. Heat the home oven'); await page.getByRole('button', { name: 'Remind me to start the heat' }).click(); await expect(page.locator('.timer')).toContainText('Start the heat'); await expect(page.locator('.timer')).toContainText(/11:\d\d:\d\d/);
+});
+test('a domed bread oven can be chosen, and the steps fit it', async ({ page }) => {
+  await start(page, 'Rustic loaf'); await page.getByRole('button', { name: /^Cooked in or on/ }).click(); await page.getByRole('button', { name: 'Bread oven', exact: true }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf');
+  await page.getByRole('button', { name: 'Open all steps' }).click(); await expect(page.locator('.steps')).toContainText('Set the dough on the hot base of the bread oven'); if (process.env['SHOTS']) await page.locator('main').screenshot({ path: `${process.env['SHOTS']}/bread-oven.png` });
 });

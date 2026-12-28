@@ -11,9 +11,9 @@ export const TRAIT_CODES = 'stretchiness chewiness airiness holes tenderness moi
 export const PICK_CODES: [string, string[]][] = [
   ['form', 'strands sheet case slab ring round loaf long disc'.split(' ')],
   ['source', 'home convection toaster airFryer pizzaOven gas electric induction griddle grill campfire coals campStove'.split(' ')],
-  ['surface', 'rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare'.split(' ')],
+  ['surface', 'rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare breadOven'.split(' ')],
   ['burner', 'home convection toaster airFryer pizzaOven gas electric induction griddle grill campfire coals campStove none'.split(' ')],
-  ['pot', 'rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare'.split(' ')],
+  ['pot', 'rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare breadOven'.split(' ')],
   ['size', 'small regular large'.split(' ')],
   ['loads', '2 3 4 5 6 one pair'.split(' ')],
 ];

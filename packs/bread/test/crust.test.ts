@@ -42,3 +42,11 @@ it('suggests a lid to crusty loaves that lack one, and to nothing else', () => {
   const said = foods.filter(f => crusty(f.s)).map(f => f.l.id); expect(said).toEqual(['ryeBread']);
   for (const s of [on(food('sourdough'), 'stone'), lid(food('sourdough'), null)]) { const c = crusty(s)!; expect(c.gain).toBeGreaterThan(1); expect(bread.problem(c.state)).toBeNull(); expect(c.state.on['bread:lid']).toBe(true); expect(crusty(c.state)).toBeNull(); }
 });
+it('a domed bread oven works like a Dutch oven, but the dough is set down on its base', () => {
+  const s = on(food('sourdough'), 'breadOven'); expect(bread.problem(s)).toBeNull(); expect(lidded(s)).toBe(true);
+  for (const k of ['crispness', 'airiness', 'browning', 'holes']) expect(Math.abs(m(s, k) - m(food('sourdough'), k))).toBeLessThan(4);
+  const w = steps(s); expect(w.find(x => x.id === 'covered')!.text).toMatch(/^Set the dough on the hot base of the bread oven, cover it with the domed lid and bake/); expect(w.map(x => x.text).join(' ')).not.toMatch(/Lower the dough/);
+  expect(w.find(x => x.id === 'heat')!.text).toContain('with the bread oven and its lid inside'); expect(w.find(x => x.id === 'heat')!.ahead).toBe(40);
+  const hint = crusty(on(food('sourdough'), 'stone'), 'breadOven')!; expect(hint.name).toBe('Use a bread oven'); expect(hint.state.pick['surface']).toBe('breadOven');
+  const fire = copy(s); fire.pick['source'] = 'campfire'; expect(bread.problem(fire)).not.toBeNull();
+});

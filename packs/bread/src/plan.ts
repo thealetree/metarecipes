@@ -73,6 +73,7 @@ export function plan(s: State): PlanStep[] {
   const warm = Math.max(dry && !has(s, 'fry') ? Math.max(src.warm, src.plate ? 0 : top.warm) : 0, has(s, 'boil') || has(s, 'steam') || has(s, 'fry') ? 12 : 0);
   const waits = out.filter(x => x.wait).slice(-1)[0]?.minutes ?? 0;
   put('heat', Math.max(0, warm - waits), true);
+  if (warm && waits) out[out.length - 1]!.ahead = Math.min(warm, waits);
   if (has(s, 'boil')) put('boil', a(s, 'boil') + 2, false, [], batter ? ['boil', 'thick'] : ['boil', 'bath']);
   if (has(s, 'steam')) put('steam', a(s, 'steam'), true, [], ['steam']);
   if (last.some(x => has(s, x))) put('top', 2, false, shape === 'slab' && !batter ? ['seeds'] : last);

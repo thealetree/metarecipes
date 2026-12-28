@@ -26,7 +26,7 @@ import { arrive, share, shared } from './share.ts';
 import * as T from './taste.ts';
 import * as S from './store.ts';
 import { Timeline } from './Timeline.tsx';
-import { amount, brief, cap, list, minutesFrom, nameOf, say, time } from './words.ts';
+import { amount, brief, cap, list, minutesFrom, nameOf, say, lasts } from './words.ts';
 
 const COOKING = ['boil', 'steam', 'bake', 'griddle', 'fry'].map(x => `bread:${x}`);
 const HOW = bread.controls.filter(c => c.toggle && c.id !== 'bread:mixer' && !FOOD.includes(c.id)).map(c => c.id);
@@ -96,7 +96,7 @@ function Recipe() {
     <Show when={!S.problem()} fallback={<p class="soft">There’s no recipe until that’s fixed: {S.problem()!.text}</p>}>
       <Eat extra={extra()} />
       <Timeline steps={live()} edit />
-      <ol class="rows steps"><Index each={steps()}>{(s, i) => <li><button class="row" aria-expanded={openSteps().has(i)} onClick={() => flip(i)}><span class="n">{i + 1}</span><span classList={{ strong: openSteps().has(i) }}>{s().title}<Show when={planned()}>{t => <span class="at">{clock(t() + 6e4 * steps().slice(0, i).reduce((n, x) => n + x.minutes, 0))}</span>}</Show></span><span class="soft">{s().minutes >= .5 ? time(s().minutes) : ''}</span></button>
+      <ol class="rows steps"><Index each={steps()}>{(s, i) => <li><button class="row" aria-expanded={openSteps().has(i)} onClick={() => flip(i)}><span class="n">{i + 1}</span><span classList={{ strong: openSteps().has(i) }}>{s().title}<Show when={planned()}>{t => <span class="at">{clock(t() + 6e4 * steps().slice(0, i).reduce((n, x) => n + x.minutes, -(s().ahead ?? 0)))}</span>}</Show></span><span class="soft">{lasts(s())}</span></button>
         <Show when={openSteps().has(i)}><div class="say"><p>{bold(s().text)}</p><p class="soft">{s().cue}</p><For each={s().safety}>{x => <p class="care">{x}</p>}</For></div></Show></li>}</Index></ol>
       <button class="solid" data-tip="cook" onClick={() => { S.startCooking(); scrollTo(0, 0); }}>Start cooking</button>
     </Show></section>;

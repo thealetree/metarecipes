@@ -47,6 +47,8 @@ export type PlanStep = {
   sets: Id[];
   /** Whether more of something can still be mixed in once this step is under way. */
   open: boolean;
+  /** Minutes of this step that run alongside the ones before it, so it has to be started early. */
+  ahead?: number;
 };
 
 export interface Pack {

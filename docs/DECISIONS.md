@@ -117,3 +117,8 @@
 
 ## Publishing
 - The workflow checks every push but publishes only when the repository variable `PUBLISH` is `true`. Pushing can't put the site online by accident.
+
+## Heating up
+- Heating usually overlaps a rise or rest, so the recipe asks for it during that step, not after it.
+- A Dutch oven, bread oven or cloche gets 40 minutes and a stone or steel 45, inside the oven.
+- A bread oven is its own vessel: a cast iron base with a domed lid, for use inside an oven. Its scores nearly match a Dutch oven's, but the dough is set down, not lowered in.

@@ -30,9 +30,9 @@ exports[`everything has a place in a link, and places never move 3`] = `
 [
   "form: strands sheet case slab ring round loaf long disc",
   "source: home convection toaster airFryer pizzaOven gas electric induction griddle grill campfire coals campStove",
-  "surface: rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare",
+  "surface: rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare breadOven",
   "burner: home convection toaster airFryer pizzaOven gas electric induction griddle grill campfire coals campStove none",
-  "pot: rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare",
+  "pot: rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare breadOven",
   "size: small regular large",
   "loads: 2 3 4 5 6 one pair",
 ]

@@ -8,6 +8,8 @@ export const grams = (g: number) => (g < 9.95 ? `${(Math.round(g * 10) / 10).toF
 export const weight = (g: number, id: Id) => (units().weight === 'g' ? grams(g) : say().weight(g, id));
 export const say = () => measures(units().weight, units().heat);
 export const time = (m: number) => { const r = m < 1 ? 0 : Math.round(m); if (m < 1) return `${Math.max(5, Math.round(m * 12) * 5)} sec`; const d = Math.floor(r / 1440), h = Math.floor(r % 1440 / 60), x = r % 60; return [d && `${d} d`, h && `${h} h`, x && `${x} min`].filter(Boolean).join(' ') || '0 min'; };
+/** How long a step takes, saying so when some of it happens during an earlier one. */
+export const lasts = (s: { minutes: number; ahead?: number }) => (s.ahead ? `${time(s.minutes + s.ahead)}, started early` : s.minutes >= .5 ? time(s.minutes) : '');
 export const brief = (m: number) => (m < 90 ? `${Math.round(m)}m` : m < 1440 ? `${+(m / 60).toFixed(m < 600 ? 1 : 0)}h` : `${+(m / 1440).toFixed(1)}d`);
 /** Reads "90", "90 min", "3h", "2 days". */
 export const minutesFrom = (s: string) => { const n = parseFloat(s); return /d/i.test(s) ? n * 1440 : /h/i.test(s) ? n * 60 : n; };

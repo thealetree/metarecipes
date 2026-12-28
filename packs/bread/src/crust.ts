@@ -21,13 +21,13 @@ export const lidMinutes = (s: State, share = a(s, 'lid')) => share / 100 * dryMi
 
 export type Crusty = { text: string; name: string; state: State; gain: number };
 /** For a lean, crusty loaf that isn't getting its steam: a lid first, then none. Null when it wouldn't help. */
-export function crusty(s: State): Crusty | null {
+export function crusty(s: State, pot = 'dutchOven'): Crusty | null {
   if (!has(s, 'bake') || form(s) !== 'round' || a(s, 'thick') < 28 || !(has(s, 'yeast') || has(s, 'starter')) || problem(s)) return null;
   const d = dough(s); if (d.c.fat > 6 || d.c.sugar > 8 || d.src.embers) return null;
   if (lidded(s) && has(s, 'lid')) return null;
-  const x = copy(s); if (!lidded(x)) x.pick['surface'] = 'dutchOven';
+  const x = copy(s); if (!lidded(x)) x.pick['surface'] = pot;
   const state = loaded(withLid(x)), gain = traits(state)['crispness']! - traits(s)['crispness']!;
   if (!lidded(state) || problem(state) || gain < 1) return null;
   return lidded(s) ? { text: 'Steam first, then dry heat, makes a crackly crust.', name: 'Lid on, then off', state, gain }
-    : { text: `Loaves like this are often baked in a ${surface('dutchOven').name}: lid on first for the rise, then off for the crust.`, name: 'Use a Dutch oven', state, gain };
+    : { text: `Loaves like this are often baked in a ${pot === 'dutchOven' ? 'Dutch oven' : surface(pot).name.toLowerCase()}: lid on first for the rise, then off for the crust.`, name: `Use a ${pot === 'dutchOven' ? 'Dutch oven' : surface(pot).name.toLowerCase()}`, state, gain };
 }

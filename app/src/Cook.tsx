@@ -29,6 +29,7 @@ export function Cook() {
       <p class="lead">{step().text}</p><p class="soft">{step().cue}</p>
       <For each={step().safety}>{s => <p class="care">{s}</p>}</For>
       <Show when={timed()}>{m => <Show when={!timers().some(t => t.name === step().title)} fallback={<p class="soft hint">The timer is running below.</p>}><button class="outline clock" data-tip="timer" onClick={() => startTimer(step().title, m())}>Start a {time(m())} timer</button></Show>}</Show>
+      <Show when={(step().heatIn ?? 0) >= 2 && !timers().some(t => t.name === 'Start the heat')}><button class="link" data-tip="timer" onClick={() => startTimer('Start the heat', Math.round(step().heatIn!))}>Remind me to start the heat</button></Show>
       <Show when={step().uses.length}><ul class="rows">
         <For each={step().uses}>{u => <li class="tick"><label><input type="checkbox" checked={ticked().has(u.id)} onChange={e => { const n = new Set(ticked()); e.currentTarget.checked ? n.add(u.id) : n.delete(u.id); setTicked(n); }} /><span>{u.name}</span></label>
           <Show when={Math.abs(u.grams - orig()[u.id]!) > .05}><span class="was">was {weight(orig()[u.id]!, u.id)}</span></Show>
