@@ -2,7 +2,7 @@ import { createSignal, createUniqueId, Show } from 'solid-js';
 import { glide } from './motion.ts';
 
 const point = (v: number, r: number) => { const a = (135 + 2.7 * v) * Math.PI / 180; return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`; };
-type Props = { name: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(): void; pull(v: number): void; release(): void };
+type Props = { name: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(): void; pull(v: number): void; release(): void; pinned?: boolean; pin?: () => void };
 
 /** A flat dial. Drag it up or right for more, down or left for less, use the arrow keys, or tap it to type a number. */
 export function Knob(p: Props) {
@@ -19,7 +19,7 @@ export function Knob(p: Props) {
   const endKeys = () => { clearTimeout(keys); if (keys) { keys = 0; p.release(); } };
   const nudge = (d: number) => { if (!keys) { goal = p.value; p.grab(); } goal = Math.min(100, Math.max(0, goal + d)); p.pull(goal); clearTimeout(keys); keys = window.setTimeout(endKeys, 700); };
   const typed = (s: string) => { setTyping(false); box.focus(); const v = p.read ? p.read(s) : parseFloat(s); if (Number.isFinite(v)) { p.grab(); p.pull(v); p.release(); } };
-  return <div class="knob">
+  return <div class="knob" classList={{ pinned: !!p.pinned, live: p.on }}>
     <div ref={box} class="dial" classList={{ on: p.on }} role="slider" tabindex="0" aria-label={p.name} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(p.value)}
       aria-valuetext={`${words(p.value)}${p.asked !== null ? `, you asked for ${words(p.asked)}` : ''}`}
       onPointerDown={e => { if (e.button) return; endKeys(); start = { at: along(e), x: e.clientX, y: e.clientY, v: p.value, id: e.pointerId, moved: false }; box.setPointerCapture(e.pointerId); }}
@@ -39,6 +39,7 @@ export function Knob(p: Props) {
         <text x="50" y={p.show ? 57 : 59.5} classList={{ small: !!p.show }}>{words(at())}</text>
       </svg>
     </div>
+    <Show when={p.pin}><button class="pin" aria-pressed={!!p.pinned} aria-label={`Pin ${p.name.toLowerCase()} as the main goal`} title={p.pinned ? 'Let it move again' : 'Make this the main goal'} onClick={() => p.pin!()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7" /></svg></button></Show>
     <Show when={typing()}><input class="type" aria-label={`${p.name}, type a value`} inputmode={p.read ? 'text' : 'numeric'} value={words(p.value)} ref={el => queueMicrotask(() => { el.focus(); el.select(); })}
       onKeyDown={e => { if (e.key === 'Enter') typed(e.currentTarget.value); if (e.key === 'Escape') { setTyping(false); box.focus(); } }} onBlur={() => setTyping(false)} /></Show>
     <span aria-hidden="true">{p.name}</span>

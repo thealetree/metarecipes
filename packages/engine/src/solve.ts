@@ -76,24 +76,33 @@ const NEAR = 0.045;    // furthest any control may move between stops, per point
 const PUSH = 30;       // how far past 0 and 100 to aim, so the other traits' pull doesn't stop a knob early
 const PRICE = 4;       // most points any other trait may move for one point of this one
 const EDGE = 0.997;    // stay just inside the time ceiling
+const HOLD = 100;      // how firmly a pinned trait is held, against 1 for the knob being turned
+const SLIP = 1;        // most points a pinned trait may be pushed off by turning another knob
+const KEEN = 8;        // the price allowed when the knob being turned is itself the main goal
+
+/** The one trait that matters most. Everything else gives way to it, up to a point. */
+export type Pin = { trait: Id; value: number };
 
 /**
  * Walk outward from the base in small steps, each starting where the last one ended.
  * Neighboring positions are therefore neighboring recipes, which is what keeps connected knobs from jumping.
  */
-export function* tracing(pack: Pack, base: State, trait: Id, step = 2, ways: number[] = [-1, 1]): Generator<Track, Track> {
+export function* tracing(pack: Pack, base: State, trait: Id, step = 2, ways: number[] = [-1, 1], pin: Pin | null = null): Generator<Track, Track> {
   const vars = pack.controls.filter(c => c.solve && isOn(base, c.id) && !base.locks.includes(c.id));
   const ids = pack.traits.map(t => t.id), q0 = ids.indexOf(trait), m0 = pack.measure(base), from = m0[trait]!;
-  const n0 = vars.map(c => toN(c, base.amount[c.id]!)), N = vars.length, w = ids.map((_, q) => (q === q0 ? 1 : REST));
+  const n0 = vars.map(c => toN(c, base.amount[c.id]!)), N = vars.length;
+  const p0 = pin && pin.trait !== trait ? ids.indexOf(pin.trait) : -1, price = pin?.trait === trait ? KEEN : PRICE;
+  const w = ids.map((_, q) => (q === q0 ? 1 : q === p0 ? HOLD : REST)), miss = (x: { r: number[] }) => (p0 < 0 ? 0 : Math.abs(x.r[p0]! * 100 - pin!.value));
   const works = !pack.problem(base), roomy = pack.minutes(base) <= base.timeCeiling, cap = roomy ? Math.max(base.timeCeiling * EDGE, pack.minutes(base)) : pack.minutes(base);
   const make = (n: number[]) => { const s = copy(base); vars.forEach((c, i) => { s.amount[c.id] = fromN(c, n[i]!); }); return settle(pack, s).state; };
   const at = (n: number[]) => { const s = make(n), m = pack.measure(s); return { r: ids.map(k => m[k]! / 100), late: Math.log(pack.minutes(s) / cap) }; };
   function* walk(dir: number, out: Stop[]): Generator<void> {
     let n = n0, here = at(n), was = here, still = 0;
+    const slack = miss(here) + SLIP;
     const held = new Set<number>();
     const end = dir > 0 ? 100 : 0;
     for (let goal = from + dir * step; (goal - end) * dir <= PUSH && (end - out.at(-1)!.value) * dir > 0.02; goal += dir * step) {
-      const want = ids.map((k, q) => (q === q0 ? goal : m0[k]!) / 100), start = n, reach = NEAR * step;
+      const want = ids.map((k, q) => (q === q0 ? goal : q === p0 ? pin!.value : m0[k]!) / 100), start = n, reach = NEAR * step;
       const cost = (x: typeof here, a: number[]) => want.reduce((t, v, q) => t + w[q]! * (v - x.r[q]!) ** 2, 0) + 60 * Math.max(0, x.late) ** 2 + STAY * a.reduce((t, v, i) => t + (v - n0[i]!) ** 2, 0);
       let L = cost(here, n), damp = 0.01;
       const lo = start.map((x, i) => (held.has(i) ? x : Math.max(0, x - reach))), hi = start.map((x, i) => (held.has(i) ? x : Math.min(1, x + reach)));
@@ -119,8 +128,9 @@ export function* tracing(pack: Pack, base: State, trait: Id, step = 2, ways: num
       }
       const value = here.r[q0]! * 100, gain = (value - out.at(-1)!.value) * dir;
       // Past this point each step costs far more elsewhere than it gains, so the knob has done all it usefully can.
-      const cost1 = Math.max(...ids.map((k, q) => (q === q0 || k === 'effort' ? 0 : Math.abs(here.r[q]! - was.r[q]!) * 100)));
-      if (cost1 > 0.3 && cost1 > PRICE * Math.max(gain, 0)) break;
+      const cost1 = Math.max(...ids.map((k, q) => (q === q0 || q === p0 || k === 'effort' ? 0 : Math.abs(here.r[q]! - was.r[q]!) * 100)));
+      if (cost1 > 0.3 && cost1 > price * Math.max(gain, 0)) break;
+      if (miss(here) > slack) break;
       // A knob never turns a recipe that works into one that can't be made.
       if (works && pack.problem(make(n))) {
         // Hold back the one control that tips it over, and see whether the rest can carry on.
@@ -161,14 +171,24 @@ export function along(pack: Pack, base: State, track: Track, target: number): St
 }
 
 /** Turn one trait. Always measured from `base`, so dragging back to its value returns that same recipe. */
-export function turn(pack: Pack, base: State, trait: Id, target: number, step = 2): Solved {
+export function turn(pack: Pack, base: State, trait: Id, target: number, step = 2, pin: Pin | null = null): Solved {
   const was = pack.measure(base)[trait]!;
   if (Math.abs(target - was) < 0.05) return { state: base, wanted: target, reached: was, blockers: [] };
-  return arrive(pack, base, trace(pack, base, trait, step, [Math.sign(target - was)]), target);
+  return arrive(pack, base, trace(pack, base, trait, step, [Math.sign(target - was)], pin), target, pin);
 }
-export function arrive(pack: Pack, base: State, track: Track, target: number): Solved {
+/** Bring a pinned trait back to its value after something else changed, leaving the controls in `keep` as they were just set. */
+export function hold(pack: Pack, base: State, pin: Pin, keep: Id[] = []): State {
+  if (Math.abs(pack.measure(base)[pin.trait]! - pin.value) < 0.5 || pack.problem(base)) return base;
+  const s = { ...base, locks: [...new Set([...base.locks, ...keep])] };
+  return { ...turn(pack, s, pin.trait, pin.value, 3, pin).state, locks: base.locks };
+}
+export function arrive(pack: Pack, base: State, track: Track, target: number, pin: Pin | null = null): Solved {
   const state = along(pack, base, track, target), reached = pack.measure(state)[track.trait]!;
-  return { state, wanted: target, reached, blockers: Math.abs(target - reached) > CLOSE ? blockers(pack, state, track.trait, Math.sign(target - reached)) : [] };
+  const stops = Math.abs(target - reached) > CLOSE ? blockers(pack, state, track.trait, Math.sign(target - reached)) : [];
+  // When the pin is what's in the way, say that first.
+  if (stops.length && pin && pin.trait !== track.trait && (turn(pack, base, track.trait, target).reached - reached) * Math.sign(target - reached) > 3)
+    stops.unshift({ kind: 'pin', id: pin.trait, text: `It could go further, but not while ${pack.traits.find(t => t.id === pin.trait)!.name.toLowerCase()} is pinned.` });
+  return { state, wanted: target, reached, blockers: stops };
 }
 
 /** Bring every trait back as near as possible, moving only the named controls. */
@@ -218,8 +238,8 @@ function blockers(pack: Pack, s: State, trait: Id, dir: number): Blocker[] {
 }
 
 /** Up to three ways to get closer by switching one or two things. Never applied without being chosen. */
-export function suggest(pack: Pack, base: State, trait: Id, target: number): Suggestion[] {
-  const here = turn(pack, base, trait, target, 5).reached;
+export function suggest(pack: Pack, base: State, trait: Id, target: number, pin: Pin | null = null): Suggestion[] {
+  const here = turn(pack, base, trait, target, 5, pin).reached;
   const miss = Math.abs(target - here), mins = pack.minutes(base), work = pack.measure(base)['effort'] ?? 0;
   const tryOne = (from: State, done: Suggestion['toggles']): Suggestion[] => pack.controls.flatMap(c => {
     if (!c.toggle || !c.solve || base.locks.includes(c.id) || done.some(t => t.id === c.id)) return [];
@@ -237,7 +257,7 @@ export function suggest(pack: Pack, base: State, trait: Id, target: number): Sug
       s = applyFix(pack, s, p.fix).state;
     }
     if (pack.problem(s) || toggles.length > 2 || pack.minutes(s) > base.timeCeiling) return [];
-    const r = turn(pack, s, trait, target, 10);
+    const r = turn(pack, pin && pin.trait !== trait ? hold(pack, s, pin) : s, trait, target, 10, pin);
     if (pack.problem(r.state)) return [];
     return [{ toggles, state: r.state, reached: r.reached, gain: miss - Math.abs(target - r.reached), minutes: pack.minutes(r.state) - mins, effort: (pack.measure(r.state)['effort'] ?? 0) - work }];
   });

@@ -20,7 +20,9 @@ const HOW = bread.controls.filter(c => c.toggle && c.id !== 'bread:mixer' && !FO
 const [more, setMore] = createSignal(false), [adding, setAdding] = createSignal(false);
 
 function Knobs() {
-  const one = (k: Id) => <Knob name={nameOf(k)} value={S.feel()[k]!} was={S.felt()[k]!} on={S.turned() === k} asked={S.turned() === k ? S.asked() : null} grab={() => S.grab(k)} pull={S.pull} release={() => S.release()} />;
+  // A pinned knob keeps showing its goal while the recipe falls short of it.
+  const goal = (k: Id) => { if (S.turned() === k && S.asked() !== null) return S.asked(); const p = S.pin(); return p?.trait === k && !S.dragging() && Math.abs(p.value - S.feel()[k]!) > 1.5 ? p.value : null; };
+  const one = (k: Id) => <Knob name={nameOf(k)} value={S.feel()[k]!} was={S.felt()[k]!} on={S.turned() === k} asked={goal(k)} grab={() => S.grab(k)} pull={S.pull} release={() => S.release()} pinned={S.pin()?.trait === k} pin={() => S.pinTo(k)} />;
   const rest = () => bread.traits.map(t => t.id).filter(k => !S.knobs().includes(k));
   return <section aria-label="How it feels">
     <div class="knobs"><For each={S.knobs()}>{one}</For></div>
@@ -37,13 +39,15 @@ function Knobs() {
 function Status() {
   const changed = createMemo(() => { const a = S.weighed(), b = S.weights(); return Object.keys(b).filter(k => a[k] !== undefined && b[k]! > .3).map(k => ({ k, r: Math.log(b[k]! / a[k]!) })).filter(x => Math.abs(x.r) > .04).sort((x, y) => Math.abs(y.r) - Math.abs(x.r)).slice(0, 2); });
   const line = () => { const p = S.problem(); if (p) return p.text; const n = S.notes()[0]; if (n) return `${nameOf(n.id)} is now ${amount(n.id, n.to)}. ${n.why}`;
-    const c = changed(); if (S.turned() && c.length) return `${list(c.map(x => `${x.r > 0 ? 'more' : 'less'} ${nameOf(x.k).toLowerCase()}`)).replace(/^./, x => x.toUpperCase())}`; return S.turned() ? ' ' : matchMedia('(pointer: coarse)').matches ? 'Drag a knob sideways' : 'Drag a knob up or right for more'; };
+    const c = changed(); if (S.turned() && c.length) return `${list(c.map(x => `${x.r > 0 ? 'more' : 'less'} ${nameOf(x.k).toLowerCase()}`)).replace(/^./, x => x.toUpperCase())}`; const g = S.pin(); if (g && !S.turned()) { const at = S.feel()[g.trait]!, name = nameOf(g.trait); return Math.abs(at - g.value) > 1.5 ? `${name} is pinned at ${Math.round(g.value)}. ${Math.round(at)} is as near as this recipe gets.` : `${name} is pinned at ${Math.round(g.value)}. Everything else works around it.`; }
+    return S.turned() ? ' ' : matchMedia('(pointer: coarse)').matches ? 'Drag a knob sideways' : 'Drag a knob up or right for more'; };
   const calm = settled(line, 90);
   return <div class="status">
     <p classList={{ soft: !S.problem() && !S.turned() && !S.notes().length }} role="status">{calm()}</p>
     <Show when={S.problem()}>{p => <button class="outline" onClick={() => S.fix(p().fix)}>{p().fixText}</button>}</Show>
     <Show when={S.thinking()}><p class="soft">Looking for a way further…</p></Show>
     <Show when={S.stuck()}>{x => <div class="stuck"><p><b>{nameOf(x().trait)} stops at {Math.round(S.feel()[x().trait]!)} with what’s in it.</b></p><p class="soft">{x().blockers[0]?.text}</p>
+      <Show when={x().blockers[0]?.kind === 'pin'}><button class="link" onClick={() => S.pinTo(x().blockers[0]!.id!)}>Unpin {nameOf(x().blockers[0]!.id!).toLowerCase()}</button></Show>
       <Show when={x().suggestions.length} fallback={<p class="soft">No single change gets it much further.</p>}>
         <ul class="rows"><For each={x().suggestions}>{g => <li><button class="row" onClick={() => S.take(g)}><span class="link">{list(g.toggles.map(t => `${t.on ? 'Add' : 'Leave out'} ${nameOf(t.id).toLowerCase()}`)).replace(/ and (Add|Leave)/g, (_, w) => ` and ${w.toLowerCase()}`)}</span><span class="soft">reaches {Math.round(g.reached)}{Math.abs(g.minutes) >= 5 ? `, ${time(Math.abs(g.minutes))} ${g.minutes > 0 ? 'longer' : 'shorter'}` : ''}</span></button></li>}</For></ul></Show></div>}</Show>
   </div>;

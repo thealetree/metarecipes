@@ -41,3 +41,8 @@
 - Heat source, cooking vessel, vessel size, pot, shape and mixing are always visible.
 - Knobs fill from the bottom and deepen with their value; a maxed knob is solid with a ring.
 - Timeline parts lift with a small popup. Clicking keeps it open, and waits can be changed there.
+
+## Dec 27, later: loaf, drags and pinning
+- **Rustic loaf.** Van: nobody knows it as country sourdough. Renamed, first in the grid, with its own whole-loaf drawing. Loaves come first.
+- **Knobs turn both ways.** Up is the same as right, down the same as left. A finger still turns them sideways only, so a vertical swipe scrolls the page.
+- **Pinning.** One knob can be the main goal. The solver holds it within about a point while other knobs turn, and wins it back after an ingredient, oven, pan or blend changes. A change made by hand stays as set. Time limits, safety and "no recipe that can't be made" still beat the pin. A goal out of reach stays visible as a hollow mark. Picking a new food clears it.

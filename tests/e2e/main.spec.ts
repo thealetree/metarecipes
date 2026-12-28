@@ -165,3 +165,19 @@ test('a knob fills with its value', async ({ page }) => {
   await start(page, 'Butter cake'); const f = page.locator('.knob', { hasText: 'Sweetness' }).locator('.fill'), low = page.locator('.knob', { hasText: 'Airiness' }).locator('.fill');
   expect(Number(await f.getAttribute('height'))).toBeGreaterThan(75); expect(Number(await low.getAttribute('height'))).toBeLessThan(50); expect(await f.evaluate(x => getComputedStyle(x).fill)).not.toBe(await low.evaluate(x => getComputedStyle(x).fill));
 });
+test('a pinned knob is the main goal: it holds while everything else changes', async ({ page }) => {
+  const e = errors(page); await start(page, 'Rustic loaf');
+  const v = async (name: string) => Number(await page.getByRole('slider', { name, exact: true }).getAttribute('aria-valuenow')), pin = (name: string) => page.getByRole('button', { name: `Pin ${name} as the main goal` });
+  const was = await v('Airiness'); await pin('airiness').click(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('status')).toContainText(`Airiness is pinned at ${was}`);
+  // Another knob, dragged by mouse, with the pin checked on the way as well as at the end.
+  const b = (await page.getByRole('slider', { name: 'Browning' }).boundingBox())!; await page.mouse.move(b.x + 46, b.y + 46); await page.mouse.down();
+  for (const d of [20, 40, 60]) { await page.mouse.move(b.x + 46, b.y + 46 + d, { steps: 5 }); await page.waitForTimeout(250); expect(Math.abs(await v('Airiness') - was)).toBeLessThanOrEqual(2); }
+  await page.mouse.up(); await page.waitForTimeout(500);
+  // Then an ingredient that would normally change it.
+  await page.getByRole('button', { name: '+ Add' }).click(); await page.getByRole('button', { name: 'Butter', exact: true }).click(); await page.waitForTimeout(600); expect(Math.abs(await v('Airiness') - was)).toBeLessThanOrEqual(2);
+  if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 900 }); await page.mouse.move(2, 2); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env['SHOTS']}/pin-${w}.png` }); }
+  await page.reload(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'true');
+  // Asking the pinned knob for more than it can give keeps the goal in view.
+  await page.getByRole('slider', { name: 'Airiness' }).focus(); await page.keyboard.press('End'); await expect(page.locator('.stuck')).toBeVisible({ timeout: 9000 }); expect(await v('Airiness')).toBeGreaterThan(was);
+  await pin('chewiness').click(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'false'); await pin('chewiness').click(); await expect(page.locator('.pin[aria-pressed=true]')).toHaveCount(0); expect(e).toEqual([]);
+});

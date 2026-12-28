@@ -71,6 +71,6 @@ export interface Pack {
   grow(s: State, by: number): State;
 }
 
-export type Blocker = { kind: 'end' | 'lock' | 'time' | 'missing'; id?: Id; text: string };
+export type Blocker = { kind: 'end' | 'lock' | 'time' | 'pin' | 'missing'; id?: Id; text: string };
 export type Solved = { state: State; wanted: number; reached: number; blockers: Blocker[] };
 export type Suggestion = { toggles: { id: Id; on: boolean }[]; state: State; reached: number; gain: number; minutes: number; effort: number };
