@@ -194,7 +194,7 @@ Work in this order, committing each:
 1. The 28 landmarks below with sources, plus search. Groups are optional filters only.
    - Noodles: egg noodles, hand-pulled noodles. Dumplings and steamed: dumpling wrappers, steamed buns.
    - Flatbreads: flour tortillas, roti, naan, pita, pizza, campfire bannock. Pan breads: focaccia, ciabatta.
-   - Loaves: country sourdough, baguette, sandwich loaf, brioche. Boiled then baked: bagels, soft pretzels.
+   - Loaves: rustic loaf (sourdough), baguette, sandwich loaf, brioche. Boiled then baked: bagels, soft pretzels.
    - Quick breads: biscuits, soda bread. Griddled: pancakes, crêpes. Crisp: crackers.
    - Pastry: shortcrust, croissants. Cakes: sponge cake, butter cake. Fried: doughnuts.
 2. Pantry and the most useful missing item.

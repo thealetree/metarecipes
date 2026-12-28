@@ -4,14 +4,16 @@ import { glide } from './motion.ts';
 const point = (v: number, r: number) => { const a = (135 + 2.7 * v) * Math.PI / 180; return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`; };
 type Props = { name: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(): void; pull(v: number): void; release(): void };
 
-/** A flat dial. Drag sideways, use the arrow keys, or tap it to type a number. */
+/** A flat dial. Drag it up or right for more, down or left for less, use the arrow keys, or tap it to type a number. */
 export function Knob(p: Props) {
   // The knob in hand keeps up with the finger. The ones it carries along glide a little more softly.
   const quick = glide(() => p.value, 42), soft = glide(() => p.value, 15), at = () => (p.on ? quick() : soft());
   const [typing, setTyping] = createSignal(false);
   const words = (v: number) => (p.show ? p.show(v) : String(Math.round(v)));
-  let start: { x: number; v: number; id: number; moved: boolean } | null = null, keys = 0, goal = 0, box!: HTMLDivElement;
+  let start: { at: number; x: number; y: number; v: number; id: number; moved: boolean } | null = null, keys = 0, goal = 0, box!: HTMLDivElement;
   const clip = createUniqueId();
+  // Up counts the same as right. A finger only turns it sideways, so swiping up and down still scrolls the page.
+  const along = (e: PointerEvent) => (e.pointerType === 'touch' ? e.clientX : e.clientX - e.clientY);
   const moved = () => Math.abs(at() - p.was) > .6;
   const arc = () => { const lo = Math.min(at(), p.was), hi = Math.max(at(), p.was); return `M${point(lo, 46)}A46 46 0 ${hi - lo > 66.6 ? 1 : 0} 1 ${point(hi, 46)}`; };
   const endKeys = () => { clearTimeout(keys); if (keys) { keys = 0; p.release(); } };
@@ -20,8 +22,8 @@ export function Knob(p: Props) {
   return <div class="knob">
     <div ref={box} class="dial" classList={{ on: p.on }} role="slider" tabindex="0" aria-label={p.name} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(p.value)}
       aria-valuetext={`${words(p.value)}${p.asked !== null ? `, you asked for ${words(p.asked)}` : ''}`}
-      onPointerDown={e => { if (e.button) return; endKeys(); start = { x: e.clientX, v: p.value, id: e.pointerId, moved: false }; box.setPointerCapture(e.pointerId); }}
-      onPointerMove={e => { if (!start || e.pointerId !== start.id) return; const d = e.clientX - start.x; if (!start.moved) { if (Math.abs(d) < 4) return; start.moved = true; start.x += Math.sign(d) * 4; p.grab(); } p.pull(start.v + (e.clientX - start.x) * .45); }}
+      onPointerDown={e => { if (e.button) return; endKeys(); start = { at: along(e), x: e.clientX, y: e.clientY, v: p.value, id: e.pointerId, moved: false }; box.setPointerCapture(e.pointerId); }}
+      onPointerMove={e => { if (!start || e.pointerId !== start.id) return; const d = along(e) - start.at; if (!start.moved) { if ((e.pointerType === 'touch' ? Math.abs(d) : Math.hypot(e.clientX - start.x, e.clientY - start.y)) < 4) return; start.moved = true; start.at += Math.sign(d) * Math.min(4, Math.abs(d)); p.grab(); } p.pull(start.v + (along(e) - start.at) * .45); }}
       onPointerUp={() => { const s = start; start = null; if (s?.moved) p.release(); else if (s) setTyping(true); }}
       onPointerCancel={() => { const s = start; start = null; if (s?.moved) p.release(); }}
       onKeyDown={e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10, Home: -100, End: 100 }[e.key]; if (d) { e.preventDefault(); nudge(d); } else if (e.key === 'Enter') { e.preventDefault(); endKeys(); setTyping(true); } }}

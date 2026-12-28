@@ -37,7 +37,7 @@ function Knobs() {
 function Status() {
   const changed = createMemo(() => { const a = S.weighed(), b = S.weights(); return Object.keys(b).filter(k => a[k] !== undefined && b[k]! > .3).map(k => ({ k, r: Math.log(b[k]! / a[k]!) })).filter(x => Math.abs(x.r) > .04).sort((x, y) => Math.abs(y.r) - Math.abs(x.r)).slice(0, 2); });
   const line = () => { const p = S.problem(); if (p) return p.text; const n = S.notes()[0]; if (n) return `${nameOf(n.id)} is now ${amount(n.id, n.to)}. ${n.why}`;
-    const c = changed(); if (S.turned() && c.length) return `${list(c.map(x => `${x.r > 0 ? 'more' : 'less'} ${nameOf(x.k).toLowerCase()}`)).replace(/^./, x => x.toUpperCase())}`; return S.turned() ? ' ' : 'Drag a knob sideways'; };
+    const c = changed(); if (S.turned() && c.length) return `${list(c.map(x => `${x.r > 0 ? 'more' : 'less'} ${nameOf(x.k).toLowerCase()}`)).replace(/^./, x => x.toUpperCase())}`; return S.turned() ? ' ' : matchMedia('(pointer: coarse)').matches ? 'Drag a knob sideways' : 'Drag a knob up or right for more'; };
   const calm = settled(line, 90);
   return <div class="status">
     <p classList={{ soft: !S.problem() && !S.turned() && !S.notes().length }} role="status">{calm()}</p>

@@ -9,7 +9,7 @@ describe('any mix at all', () => {
   it('ten thousand random recipes are makeable, or refused with a fix that works', () => {
     const r = rng(20261227), refused = new Map<string, number>();
     for (let i = 0; i < 10000; i++) {
-      const s = copy(foods[i % 5]!.s);
+      const s = copy(foods[i % foods.length]!.s);
       for (const c of bread.controls) { if (c.toggle && r() < .35) s.on[c.id] = r() < .5; if (r() < .6) s.amount[c.id] = c.min + r() ** 2 * (c.max - c.min); }
       if (!bread.shares[0]!.some(id => s.on[id])) s.on['bread:plainFlour'] = true;
       for (const k in bread.picks) if (r() < .5) s.pick[k] = bread.picks[k]![Math.floor(r() * bread.picks[k]!.length)]!;

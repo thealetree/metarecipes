@@ -9,6 +9,9 @@ export function hands(s: State): number {
     + (has(s, 'boil') ? 4 : 0) + (has(s, 'steam') ? 2 : 0) + (has(s, 'griddle') || has(s, 'fry') ? 8 : 2);
 }
 
+/** Leaves a score alone up to .9, then eases it toward 1 without a corner, so it never passes 100. */
+const top = (x: number) => (x < .9 ? x : 1 - .1 * Math.exp(-(x - .9) / .1));
+
 /** Every knob, for every food, from one set of formulas. Scores are estimates; see docs/RESEARCH.md. */
 export function traits(s: State): Record<string, number> {
   const d = dough(s), g = d.gluten, c = d.c;
@@ -26,7 +29,7 @@ export function traits(s: State): Record<string, number> {
     moistness: sig((d.damp - .32) * 13 + a(s, 'scald') * .03 + (2.2 * sat(c.sugar / 40) + 1.5 * sat(inside / 30)) * deep),
     flakiness: sat(.62 * d.pieces + 2.4 * d.layers) ,
     silkiness: sat((d.wetCook ? 1.35 : .12 + .35 * d.damp) * (.45 + .55 * d.developed) * (1 - .6 * d.mix.bran) * (1 + .25 * d.eggSet + .02 * a(s, 'scald'))),
-    thickness: Math.log(1 + d.th * (1 + 1.1 * d.air)) / Math.log(150),
+    thickness: top(Math.log(1 + d.th * (1 + 1.1 * d.air)) / Math.log(150)),
     crispness: crisp * (1 - .6 * plush),
     browning: d.brown,
     tanginess: sat(.32 * a(s, 'acid') + a(s, 'starter') * .012 * (1 + a(s, 'cold') / 20 + a(s, 'rise') / 300) + a(s, 'cold') * Math.min(1, a(s, 'yeast') + .1) * .006),

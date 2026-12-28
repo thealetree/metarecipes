@@ -60,6 +60,15 @@ test('dragging back in one go restores every amount', async ({ page }) => {
   // Four pixels are spent telling a drag from a tap.
   await page.mouse.move(x + 4, y, { steps: 8 }); await page.waitForTimeout(700); expect(await text()).toEqual(was); await page.mouse.up();
 });
+test('up turns a knob like right, and down like left', async ({ page }) => {
+  await start(page); const k = page.getByRole('slider', { name: 'Airiness' }), v = async () => Number(await k.getAttribute('aria-valuenow')), first = await v(), got: number[] = [];
+  for (const [dx, dy] of [[24, 0], [0, -24], [-24, 0], [0, 24]] as const) {
+    const b = (await k.boundingBox())!, x = b.x + 46, y = b.y + 46;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.waitForTimeout(500); got.push(await v());
+    await page.mouse.move(x + Math.sign(dx) * 4, y + Math.sign(dy) * 4, { steps: 6 }); await page.waitForTimeout(500); await page.mouse.up(); expect(await v()).toBe(first);
+  }
+  expect(got[0]).toBeGreaterThan(first); expect(got[2]).toBeLessThan(first); expect(got[1]).toBe(got[0]); expect(got[3]).toBe(got[2]);
+});
 test('works from the keyboard, with undo and redo', async ({ page }) => {
   await start(page); const k = page.getByRole('slider', { name: 'Airiness' }), v = async () => Number(await k.getAttribute('aria-valuenow')), a = await v();
   await k.focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft'); await expect.poll(v).toBe(a - 6);
@@ -110,9 +119,9 @@ test('surprise me always gives a recipe that works', async ({ page }) => {
 test('welcome: greets, never drops you into a recipe, and brings you back to yours', async ({ page }) => {
   const e = errors(page); await page.goto('./'); await expect(page.locator('.knobs')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Back to my/ })).toHaveCount(0);
   if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 860 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/welcome-${w}.png`, fullPage: true }); }
-  await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Country sourdough' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Country sourdough' }).click(); await expect(page.locator('.knobs')).toBeVisible();
-  await page.goBack(); await page.getByRole('button', { name: 'Back to my country sourdough' }).click(); await expect(page.locator('h1')).toHaveText('Country sourdough'); expect(e).toEqual([]);
+  await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rustic loaf' }).click(); await expect(page.locator('.knobs')).toBeVisible();
+  await page.goBack(); await page.getByRole('button', { name: 'Back to my rustic loaf' }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf'); expect(e).toEqual([]);
 });
 test('the name opens every food as a picture', async ({ page }) => {
   await start(page); await page.locator('h1 .name').click(); await expect(page.locator('dialog .card')).toHaveCount(37);

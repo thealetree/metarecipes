@@ -6,7 +6,7 @@ import { MOODS, setMood, setPicking } from './Picker.tsx';
 import * as S from './store.ts';
 import { cap } from './words.ts';
 
-const TOUR = ['focaccia', 'bagels', 'croissants', 'pancakes', 'eggNoodles', 'challah', 'sponge', 'naan', 'pretzels', 'sourdough'];
+const TOUR = ['sourdough', 'focaccia', 'bagels', 'croissants', 'pancakes', 'eggNoodles', 'challah', 'sponge', 'naan', 'pretzels'];
 /** The front door: one dough that keeps becoming something else, and a few easy ways in. */
 export function Welcome(p: { enter: () => void }) {
   const foods = TOUR.map(id => known(bread).find(f => f.l.id === id)!), [at, setAt] = createSignal(0);

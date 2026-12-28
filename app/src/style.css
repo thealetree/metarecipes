@@ -23,7 +23,7 @@ main { padding: 0 24px 64px; max-width: 928px; margin: 0 auto; }
 .hole, .page { fill: var(--hole); } .page { fill: var(--bg); } .oil { fill: #ffd84d; } .seed { fill: #fff3d6; } .sprig { fill: #2f7d4f; stroke: #2f7d4f; stroke-width: 3; } .shine { fill: none; stroke: #fff; stroke-opacity: .45; stroke-width: 9; stroke-linecap: round; } .layer { stroke: #fff3d6; }
 .knobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; padding-top: 24px; }
 .knob { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 16px; line-height: 1.2; text-align: center; }
-.dial { width: 92px; height: 92px; border-radius: 50%; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; } .dial:focus-visible { border-radius: 50%; outline-offset: 0; }
+.dial { width: 92px; height: 92px; border-radius: 50%; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; } .dial:active { cursor: grabbing; } .dial:focus-visible { border-radius: 50%; outline-offset: 0; }
 .dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .disc { fill: var(--idle); transition: fill .18s; } .on .disc { fill: var(--press); }
 .fill { fill: color-mix(in srgb, var(--high) var(--v), var(--low)); transition: fill .18s; } .on .fill { fill: var(--set); } .full { fill: none; stroke: var(--ink); stroke-width: 2; } .on .full { stroke: #fff; }
