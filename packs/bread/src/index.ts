@@ -12,4 +12,6 @@ export const bread: Pack = {
 };
 export * from './landmarks.ts';
 export { SOURCES, SURFACES } from './heat.ts';
+export { INGREDIENTS, FORMS } from './controls.ts';
+export { hands } from './traits.ts';
 export { write, allergens, span } from './write.ts';

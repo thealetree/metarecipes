@@ -25,3 +25,10 @@
 - **Egg or milk dough stays out of the fridge two hours at most,** even over a lock. This is a cautious reading of FDA advice.
 - **Left for stage 4, when a food needs them:** preferments, creaming, whipped eggs, extruding, other flours, add-ins, and scaling by pan.
 - **Speed:** a knob turn takes about 10 ms on a Mac and suggestions nearly a second. Both should run off the main thread in the app.
+
+## Main screen (Dec 27 2026)
+- **Smooth knobs.** Grabbing a knob traces one continuous path from the current recipe in a background worker; dragging slides along it. One animation loop eases everything else. The knob in hand follows closely, connected ones glide.
+- **A knob stops instead of breaking a recipe.** It first holds back the one ingredient causing trouble and carries on with the rest. It also stops when each point gained would cost more than four points elsewhere.
+- **Time available** is a ceiling: raising it only makes room, lowering it shortens the recipe.
+- **Solid 1.9**, because the Vite plugin doesn't support Solid 2 yet.
+- **"How it's made"** stays one line until opened, to keep the approved calm page.

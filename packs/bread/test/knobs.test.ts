@@ -17,14 +17,14 @@ describe('turning knobs', () => {
   it('dragging away and back restores the exact recipe', () => {
     for (const { s } of foods) for (const t of bread.traits) {
       const before = JSON.stringify(s), v = bread.measure(s)[t.id]!;
-      turn(bread, s, t.id, 90, 8); turn(bread, s, t.id, 10, 8);
+      turn(bread, s, t.id, 90); turn(bread, s, t.id, 10);
       expect(JSON.stringify(turn(bread, s, t.id, v).state)).toBe(before);
     }
   }, 60000);
   it('leaves locks alone', () => {
     for (const { s } of foods) {
       const ids = bread.controls.filter(c => c.solve && s.on[c.id]).map(c => c.id), l = { ...copy(s), locks: ids.filter((_, i) => i % 2 === 0) };
-      for (const t of bread.traits) { const r = turn(bread, l, t.id, 80, 15); for (const id of l.locks) expect(r.state.amount[id]).toBe(s.amount[id]); }
+      for (const t of bread.traits) { const r = turn(bread, l, t.id, 80); for (const id of l.locks) expect(r.state.amount[id]).toBe(s.amount[id]); }
     }
   }, 60000);
   it('lets safety move a lock, and says why', () => {

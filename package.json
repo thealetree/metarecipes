@@ -3,11 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
     "check": "tsc --noEmit && node tests/imports.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "vite build && playwright test"
   },
   "devDependencies": {
+    "@fontsource-variable/familjen-grotesk": "^6.0.1",
+    "@playwright/test": "^1.66.1",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-solid": "^2.11.17",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "solid-js": "^1.9.21"
   }
 }

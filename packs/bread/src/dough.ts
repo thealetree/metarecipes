@@ -3,8 +3,10 @@ import { PANTRY, type FoodId } from '../../../packages/pantry/src/index.ts';
 import { FLOURS, INGREDIENTS, type Form } from './controls.ts';
 import { source, surface, water as boilPoint } from './heat.ts';
 
-export const a = (s: State, id: string) => amt(s, `bread:${id}`);
-export const has = (s: State, id: string) => isOn(s, `bread:${id}`);
+const KEY: Record<string, string> = {};
+const key = (id: string) => (KEY[id] ??= `bread:${id}`);
+export const a = (s: State, id: string) => amt(s, key(id));
+export const has = (s: State, id: string) => isOn(s, key(id));
 export const sat = (x: number) => 1 - Math.exp(-Math.max(0, x));
 export const sig = (x: number) => 1 / (1 + Math.exp(-x));
 
@@ -46,7 +48,8 @@ export function yeastRate(f: number) {
 export const form = (s: State) => (s.pick['form'] ?? 'round') as Form;
 /** Butter rubbed into dry flour, rather than melted into a wet dough. */
 export const rubbed = (s: State) => a(s, 'butter') >= 20 && hydration(s) < .62 * flourMix(s).drinks;
-export function hydration(s: State) { return composition(parts(s)).water; }
+const WET = INGREDIENTS.filter(id => PANTRY[id].water > 0);
+export function hydration(s: State) { let w = 0; for (const id of WET) w += a(s, id) * PANTRY[id].water; return w; }
 export const isBatter = (s: State) => hydration(s) / flourMix(s).drinks > 1.75;
 export const perishable = (s: State) => has(s, 'egg') || has(s, 'milk');
 
