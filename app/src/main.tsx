@@ -139,3 +139,6 @@ function App() {
 }
 render(() => <App />, document.getElementById('app')!);
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLInputElement && e.target.type !== 'range') && !S.cook()) { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); } });
+
+// Opens without a connection after the first visit. Left out while developing, where it would hide changes.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}); });

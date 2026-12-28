@@ -77,10 +77,12 @@ Percent of flour weight. An egg counts as 50 g without shell, baking powder as 4
 | Never eat raw flour, dough or batter | [FDA](https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know) | Read |
 | Cook dishes containing egg to 160°F | [FDA](https://www.fda.gov/food/buy-store-serve-safe-food/what-you-need-know-about-egg-safety) | Read |
 | Perishables: at most 2 hours between 40 and 140°F, 1 hour above 90°F | [FDA](https://www.fda.gov/food/buy-store-serve-safe-food/handling-food-safely-while-eating-outdoors) | Read |
-| Never burn charcoal in a home, tent, vehicle or camper, even with ventilation | [CPSC](https://www.cpsc.gov/Newsroom/News-Releases/1999/CPSC-Warns-Never-Use-Charcoal-Grills-Indoors) | Summary |
-| No camp stove in a home, tent or camper | [New York Health](https://health.ny.gov/publications/6655.pdf) | Summary |
-| Fry at 350 to 375°F; above 400°F is a hazard | [FSIS](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/deep-fat-frying) | Summary |
-| Never heat river, wet or porous rock; it can burst | [Queensland Fire](https://fire.qld.gov.au/sites/default/files/2021-05/CampfireandCampingSafetyInformationSheet.pdf) | Summary |
+| Never burn charcoal in a home, tent, vehicle, camper or garage | [Washington Health](https://doh.wa.gov/emergencies/be-prepared-be-safe/severe-weather-and-natural-disasters/power-outages/carbon-monoxide-safety) | Read |
+| Opening a window does not make it safe | [CPSC](https://www.cpsc.gov/Newsroom/News-Releases/1999/CPSC-Warns-Never-Use-Charcoal-Grills-Indoors), which refuses automated reading | Summary |
+| No camp stove, grill or other fuel-burning gear in a tent, cabin or camper | [New York Health](https://health.ny.gov/publications/6655.pdf) | Read |
+| Turn the burner off if oil smokes; cover a burning pan with a lid | [US Fire Administration](https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/cooking/) | Read |
+| Fry at 350 to 375°F; above 400°F is a hazard | [FSIS](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/deep-fat-frying) (refuses automated reading). The engine never goes above 375°F | Summary |
+| Never heat river, wet or porous rock; it can burst | [US Forest Service](https://www.fs.usda.gov/sites/nfs/files/r05/sequoia/publication/Campfire%20Tips%202025.pdf), [Queensland Fire](https://www.fire.qld.gov.au/sites/default/files/2021-12/CEU-CampfireSafety.pdf). Neither can be opened by automated tools; three government sources agree in search | Summary |
 | No glass on a stovetop, grill, broiler or in a toaster oven | Pyrex | Summary |
 
 **Applying the two-hour rule to egg or milk dough is our cautious reading.** The FDA states it for perishable food generally, and many published enriched doughs rise longer than that.

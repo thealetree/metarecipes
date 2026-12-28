@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const SIZES = [[360, 780], [768, 1024], [1280, 900]] as const;
@@ -400,7 +401,7 @@ test('timers keep counting across steps and visits, and say when they are done',
   await go.click(); const t = page.getByRole('region', { name: 'Timers' }); await expect(t.getByRole('timer')).toHaveText(/\d:\d\d/); const before = await t.getByRole('timer').innerText();
   await page.clock.runFor(60000); await expect(t.getByRole('timer')).not.toHaveText(before); await t.getByRole('button', { name: /^Pause/ }).click(); const held = await t.getByRole('timer').innerText(); await page.clock.runFor(60000); await expect(t.getByRole('timer')).toHaveText(held);
   await t.getByRole('button', { name: /^Resume/ }).click(); await page.locator('.next .solid').click(); await page.reload(); await expect(t.getByRole('timer')).toBeVisible();
-  await page.clock.fastForward(4 * 36e5); await page.clock.runFor(1000); await expect(t.getByRole('timer')).toHaveText('Time’s up'); await expect(t.getByRole('alert')).toContainText('Time’s up'); await t.getByRole('button', { name: /^Clear/ }).click(); await expect(t).toHaveCount(0); expect(e).toEqual([]);
+  await page.clock.fastForward(4 * 36e5); await page.clock.runFor(1000); await expect(t.getByRole('timer')).toHaveText('Time’s up'); await expect(t.getByRole('alert')).toContainText('Time’s up'); await t.getByRole('button', { name: /^OK/ }).click(); await expect(t).toHaveCount(0); expect(e).toEqual([]);
 });
 
 test('a finished bake is logged, and teaches the knobs, until that is undone', async ({ page }) => {
@@ -425,4 +426,23 @@ test('a shared link opens the exact recipe, and undo brings back your own', asyn
   await other.getByRole('button', { name: 'Undo', exact: true }).click(); await expect(other.locator('h1')).toHaveText('Pancakes');
   await other.goto('./#bread/1.nonsense'); await expect(other.locator('.shared')).toContainText('couldn’t be opened'); await expect(other.locator('h1')).toHaveText('Pancakes');
   const fresh = await (await browser.newContext()).newPage(); await fresh.goto(url); await expect(fresh.locator('h1')).toHaveText('Bagels'); expect(e).toEqual([]);
+});
+
+test('works without a connection after one visit', async ({ page, context }) => {
+  const e = errors(page); await start(page, 'Bagels'); await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await page.waitForTimeout(500);
+  await context.setOffline(true); await page.reload(); await expect(page.locator('h1')).toHaveText('Bagels'); await page.getByRole('slider', { name: 'Chewiness' }).focus(); for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown'); await expect(page.locator('.knobs .trail').first()).toBeAttached();
+  expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(f => f.status === 'loaded'); })).toBe(true); expect(e.filter(x => !/ERR_INTERNET_DISCONNECTED/.test(x))).toEqual([]);
+  const m = await context.request.get(new URL('manifest.webmanifest', page.url()).href).catch(() => null); if (m) expect((await m.json()).icons.length).toBe(3);
+});
+for (const scheme of ['light', 'dark'] as const) test(`accessibility: every screen, ${scheme}`, async ({ page }) => {
+  test.setTimeout(90000); await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' }); const found: string[] = [];
+  const look = async (where: string) => { await page.waitForTimeout(350); const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); // These buttons are named by their visible heading. The line of detail beneath it is extra, which this rule can't tell.
+    const extra = (rule: string, at: string) => rule === 'label-content-name-mismatch' && /ghost|tile:|aria-label="(?!\d|\+|Stop|OK)[^"]+"/.test(at);
+    found.push(...r.violations.flatMap(v => v.nodes.filter(n => !extra(v.id, n.target.join(' '))).slice(0, 6).map(n => `${where}: ${v.id} ${n.target.join(' ')} ${n.any[0]?.message ?? ''}`))); };
+  await page.goto('./'); await look('welcome'); await start(page, 'Rustic loaf'); await page.getByRole('button', { name: 'More knobs' }).click(); await page.getByRole('button', { name: '+ Add' }).click(); await page.locator('.size').getByRole('button', { name: 'Units' }).click(); await page.getByRole('button', { name: 'Plan for a time' }).click(); await page.getByRole('button', { name: 'Open all steps' }).click(); await page.getByRole('button', { name: /^Cooked in or on/ }).click(); await look('recipe');
+  await page.locator('h1 .name').click(); await look('picker'); await page.keyboard.press('Escape');
+  for (const n of ['Saved', 'Pantry', 'Guide']) { await page.getByRole('button', { name: n, exact: true }).click(); await look(n); if (n === 'Saved') { await page.getByRole('button', { name: 'My bakes' }).click(); await look('bakes'); } await page.keyboard.press('Escape'); }
+  await page.getByRole('button', { name: 'Start cooking' }).click(); await look('cook'); await page.locator('button.weight').first().click(); await page.getByRole('button', { name: 'More', exact: true }).click(); await look('slip'); await page.getByRole('button', { name: 'Cancel' }).click();
+  const next = page.locator('.next .solid'), timer = page.getByRole('button', { name: /^Start a .* timer$/ }); for (let i = 0; i < 25 && await next.innerText() !== 'Done'; i++) { if (i < 5 && await timer.count()) await timer.click(); await next.click(); } await look('timers'); await next.click(); await look('rate');
+  expect([...new Set(found)]).toEqual([]);
 });

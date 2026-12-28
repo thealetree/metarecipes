@@ -25,7 +25,7 @@ export function Rate(p: { state: State; done(): void }) {
     <Show when={photo()} fallback={<button class="outline" onClick={() => file.click()}>Add a photo</button>}>{x => <div class="shot"><img src={x()} alt="Your bake" /><button class="link" onClick={() => setPhoto(null)}>Remove photo</button></div>}</Show>
     <input ref={file} type="file" accept="image/*" hidden aria-label="Photo" onChange={async e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!f) return; const x = await B.shrink(f); setPhoto(x); setWord(x ? '' : 'That picture couldn’t be read.'); }} />
     <h2>Was it what the knobs said?</h2><p class="soft">Your answers adjust how the knobs read for you.</p>
-    <ul class="rows"><For each={l.knobs}>{k => <li class="verdict" role="radiogroup" aria-label={nameOf(k)}><span>{nameOf(k)}</span><div><For each={[[-1, 'Less'], [0, 'As said'], [1, 'More']] as const}>{([d, n]) => <button role="radio" aria-checked={(felt()[k] ?? 0) === d} onClick={() => say(k, d)}>{n}</button>}</For></div></li>}</For></ul>
+    <ul class="rows"><For each={l.knobs}>{k => <li class="verdict"><span>{nameOf(k)}</span><div role="radiogroup" aria-label={nameOf(k)}><For each={[[-1, 'Less'], [0, 'As said'], [1, 'More']] as const}>{([d, n]) => <button role="radio" aria-checked={(felt()[k] ?? 0) === d} onClick={() => say(k, d)}>{n}</button>}</For></div></li>}</For></ul>
     <p class="soft" role="status">{word()}</p>
     <button class="solid" onClick={() => void save()}>Save to my bakes</button><div class="next"><button class="link" onClick={p.done}>Skip</button></div></div>;
 }

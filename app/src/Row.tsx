@@ -50,5 +50,5 @@ export function Row(p: { id: Id }) {
 export const absent = (id: Id) => strict() && id !== 'bread:water' && FOOD.includes(id) && !stock().has(id === 'bread:topOil' ? 'bread:oil' : id);
 export function Ghost(p: { id: Id }) {
   const name = () => S.controlOf(p.id).name;
-  return <li><button class="row ghost" data-tip={p.id} aria-label={`Put in ${name().toLowerCase()}`} onClick={() => S.flip(p.id, true)}><span>{name()}</span><span class="put">Put in</span></button></li>;
+  return <li><button class="row ghost" data-tip={p.id} aria-label={`Put in ${name().toLowerCase()}`} onClick={() => S.flip(p.id, true)}><span>{name()}</span><span class="put" aria-hidden="true">Put in</span></button></li>;
 }

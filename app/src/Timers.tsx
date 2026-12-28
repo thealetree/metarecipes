@@ -33,8 +33,8 @@ export function Timers() {
   return <Show when={timers().length}><div class="timers" role="region" aria-label="Timers"><For each={timers()}>{t => { const done = () => t.rung; return <div class="timer" classList={{ done: done() }}>
     <span class="for">{t.name}</span><b role="timer">{done() ? 'Time’s up' : face(left(t))}</b>
     <Show when={!done()}><button class="link" aria-label={`${t.left === null ? 'Pause' : 'Resume'} the ${t.name} timer`} onClick={() => { listen(); patch(t.id, x => (x.left === null ? { ...x, left: Math.max(0, x.end - Date.now()) } : { ...x, end: Date.now() + x.left, left: null })); }}>{t.left === null ? 'Pause' : 'Resume'}</button></Show>
-    <button class="link" aria-label={`One more minute for ${t.name}`} onClick={() => { listen(); patch(t.id, x => ({ ...x, rung: false, ...(x.left !== null ? { left: x.left + 6e4 } : { end: Math.max(Date.now(), x.end) + 6e4 }) })); }}>+1 min</button>
-    <button class="link" aria-label={`Clear the ${t.name} timer`} onClick={() => keep(timers().filter(x => x.id !== t.id))}>{done() ? 'OK' : 'Stop'}</button></div>; }}</For>
+    <button class="link" aria-label={`+1 min for ${t.name}`} onClick={() => { listen(); patch(t.id, x => ({ ...x, rung: false, ...(x.left !== null ? { left: x.left + 6e4 } : { end: Math.max(Date.now(), x.end) + 6e4 }) })); }}>+1 min</button>
+    <button class="link" aria-label={`${done() ? 'OK, clear' : 'Stop'} the ${t.name} timer`} onClick={() => keep(timers().filter(x => x.id !== t.id))}>{done() ? 'OK' : 'Stop'}</button></div>; }}</For>
     <p class="hidden" role="alert">{timers().filter(t => t.rung).map(t => `Time’s up: ${t.name}.`).join(' ')}</p></div></Show>;
 }
 

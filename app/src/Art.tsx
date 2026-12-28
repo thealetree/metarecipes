@@ -101,5 +101,5 @@ export function Art(p: { state: State; feel: Record<string, number>; label: stri
   };
   // Its own drawing while it keeps the shape it is known for, and a plain one for that shape otherwise.
   const look = createMemo(() => (p.look && LOOKS[p.look] ? p.look : OWN[p.state.pick['form']!] ?? 'boule'));
-  return <svg class="art" viewBox={`-6 -6 ${W + 12} ${H + 10}`} role="img" aria-label={p.label}><Show when={look()} keyed>{k => <g>{LOOKS[k]!()}</g>}</Show></svg>;
+  return <svg class="art" viewBox={`-6 -6 ${W + 12} ${H + 10}`} role={p.label ? 'img' : undefined} aria-hidden={p.label ? undefined : 'true'} aria-label={p.label || undefined}><Show when={look()} keyed>{k => <g>{LOOKS[k]!()}</g>}</Show></svg>;
 }
