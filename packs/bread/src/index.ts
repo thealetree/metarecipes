@@ -20,6 +20,7 @@ export { lidMinutes, relid, withLid, crusty, type Crusty } from './crust.ts';
 export { lidded } from './dough.ts';
 export { hands } from './traits.ts';
 export * from './doors.ts';
+export * from './vibe.ts';
 export { write, allergens, span } from './write.ts';
 export * from './stock.ts';
 export * from './say.ts';

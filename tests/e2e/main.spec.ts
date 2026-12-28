@@ -160,7 +160,7 @@ test('surprise me always gives a recipe that works', async ({ page }) => {
 test('welcome: greets, never drops you into a recipe, and brings you back to yours', async ({ page }) => {
   const e = errors(page); await page.goto('./'); await expect(page.locator('.knobs')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Back to my/ })).toHaveCount(0);
   if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 860 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/welcome-${w}.png`, fullPage: true }); }
-  await page.getByRole('button', { name: 'Choose a vibe' }).click(); await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pick a food' }).click(); await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Rustic loaf' }).click(); await expect(page.locator('.knobs')).toBeVisible();
   await page.goBack(); await page.getByRole('button', { name: 'Back to my rustic loaf' }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf'); expect(e).toEqual([]);
 });
@@ -366,7 +366,7 @@ test('guide: opens over a recipe, its practice knob is real, and nothing underne
 test('guide: each way in leads somewhere', async ({ page }) => {
   const e = errors(page); await start(page, 'Rustic loaf'); const win = page.getByRole('dialog', { name: 'Guide' }), open = () => page.getByRole('button', { name: 'Guide', exact: true }).click();
   await open(); await win.getByRole('button', { name: 'Pick a food' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('dialog .card')).toHaveCount(38); await page.keyboard.press('Escape');
-  await open(); await win.getByRole('button', { name: 'Choose a vibe' }).click(); await expect(page.getByRole('button', { name: 'Chewy', exact: true })).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Choose a vibe' }).click(); await expect(page.getByRole('dialog', { name: 'Choose a vibe' }).getByRole('slider')).toHaveCount(9); await page.keyboard.press('Escape');
   await open(); await win.getByRole('button', { name: 'Use my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape');
   await open(); await win.getByRole('button', { name: 'Surprise me' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('.knobs')).toBeVisible();
   await page.goto('./'); await page.getByRole('button', { name: 'Guide', exact: true }).click(); await expect(page.getByRole('heading', { name: 'A recipe that follows you' })).toBeInViewport(); await expect(win).toHaveCount(0); expect(e).toEqual([]);
@@ -468,4 +468,23 @@ for (const [w, scheme] of [[360, 'light'], [360, 'dark'], [1280, 'light'], [1280
   if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/bands-${w}-${scheme}.png`, fullPage: true });
   const r = await page.evaluate(() => { const s = [...document.querySelectorAll('.welcome .how > section')], box = s.map(x => x.getBoundingClientRect()); const page = document.body.getBoundingClientRect().width; /* The page keeps room for a scrollbar, so the body is the full width there is. */ return { side: Math.max(0, document.documentElement.scrollWidth - innerWidth), full: box.every(b => b.left === 0 && Math.abs(b.width - page) < 1), joined: box.slice(1).every((b, i) => Math.abs(b.top - box[i]!.bottom) < 1), colors: new Set(s.map(x => getComputedStyle(x).backgroundColor)).size, edges: new Set([...document.querySelectorAll('.edge path')].map(x => x.getAttribute('d'))).size }; });
   expect(r).toEqual({ side: 0, full: true, joined: true, colors: 3, edges: 3 });
+});
+
+test('vibe: knobs find a food, set ones stay put, and the button opens that recipe', async ({ page }) => {
+  const e = errors(page); await page.goto('./'); await page.getByRole('button', { name: 'Choose a vibe' }).click(); const win = page.getByRole('dialog', { name: 'Choose a vibe' }), what = win.locator('.what'), dial = (n: string) => win.getByRole('slider', { name: n });
+  const drag = async (n: string, by: number) => { await dial(n).scrollIntoViewIfNeeded(); const b = (await dial(n).boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + by, y, { steps: 25 }); await page.mouse.up(); };
+  await expect(win.getByText('Turn any knob to start.')).toBeVisible(); await drag('Flakiness', 190); await expect(what).toHaveText('Croissants'); const set = await dial('Flakiness').getAttribute('aria-valuenow');
+  await drag('Sweetness', 60); expect(await dial('Flakiness').getAttribute('aria-valuenow')).toBe(set);
+  const other = win.locator('.near button').first(), name = (await other.textContent())!; await other.click(); await expect(what).toHaveText(name); await expect(win.locator('.near button')).toHaveCount(3);
+  await win.getByRole('button', { name: 'Start over' }).click(); await expect(win.getByText('Turn any knob to start.')).toBeVisible(); await drag('Flakiness', 190); await expect(what).toHaveText('Croissants');
+  await win.getByRole('button', { name: 'Let flakiness follow along' }).click(); await expect(win.getByText('Turn any knob to start.')).toBeVisible(); await dial('Flakiness').focus(); await page.keyboard.press('End');
+  await expect(what).toHaveText('Croissants'); await win.getByRole('button', { name: 'Make croissants' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('h1')).toHaveText('Croissants'); await expect(page.locator('.knobs').getByRole('slider').first()).toHaveAccessibleName('Flakiness'); expect(e).toEqual([]);
+});
+for (const [width, scheme] of [[360, 'light'], [1280, 'light'], [360, 'dark']] as const) test(`vibe window fits, ${scheme} at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width < 500 ? 740 : 860 }); await page.emulateMedia({ colorScheme: scheme }); await page.goto('./'); await page.getByRole('button', { name: 'Choose a vibe' }).click(); const win = page.getByRole('dialog', { name: 'Choose a vibe' });
+  await win.getByRole('slider', { name: 'Chewiness' }).focus(); await page.keyboard.press('End'); await win.getByRole('slider', { name: 'Crispness' }).focus(); for (let i = 0; i < 2; i++) await page.keyboard.press('PageUp'); await page.waitForTimeout(1200);
+  await win.locator('.dials').evaluate(n => n.scrollTo(0, 0)); if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/vibe-${scheme}-${width}.png` });
+  await expect(win.locator('.what')).toBeInViewport(); await expect(win.getByRole('button', { name: /^Make / })).toBeInViewport({ ratio: 1 }); await expect(win.getByRole('slider').first()).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => [...document.querySelectorAll('dialog[open] *')].filter(n => !n.closest('svg')).map(n => ({ n, r: n.getBoundingClientRect() })).filter(({ n, r }) => r.width && (r.right > innerWidth + 1 || r.left < -1 || n.matches('button:not(.pin)') && r.height < 43.5)).map(x => x.n.textContent!.slice(0, 30)))).toEqual([]);
+  expect((await new AxeBuilder({ page }).include('dialog[open]').analyze()).violations.map(v => v.id)).toEqual([]);
 });

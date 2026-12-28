@@ -3,7 +3,7 @@ import { glide } from './motion.ts';
 import { TIPS } from './tips.ts';
 
 const point = (v: number, r: number) => { const a = (135 + 2.7 * v) * Math.PI / 180; return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`; };
-type Props = { name: string; tip: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(): void; pull(v: number): void; release(): void; pinned?: boolean; pin?: () => void; children?: JSX.Element };
+type Props = { name: string; tip: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(): void; pull(v: number): void; release(): void; pinned?: boolean; pin?: () => void; /** What pressing the pin does here, when it isn't choosing the main goal. */ pinSays?: string; children?: JSX.Element };
 
 /** A flat dial. Drag it up or right for more, down or left for less, use the arrow keys, or double-click it to type a number. */
 export function Knob(p: Props) {
@@ -45,7 +45,7 @@ export function Knob(p: Props) {
         <text x="50" y={p.show ? 57 : 59.5} classList={{ small: !!p.show }}>{words(at())}</text>
       </svg>
     </div>
-    <Show when={p.pin}><button class="pin" aria-pressed={!!p.pinned} aria-label={`Pin ${p.name.toLowerCase()} as the main goal`} title={p.pinned ? 'Let it move again' : 'Make this the main goal'} onClick={() => p.pin!()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7" /></svg></button></Show>
+    <Show when={p.pin}><button class="pin" aria-pressed={!!p.pinned} aria-label={p.pinSays ?? `Pin ${p.name.toLowerCase()} as the main goal`} title={p.pinSays ?? (p.pinned ? 'Let it move again' : 'Make this the main goal')} onClick={() => p.pin!()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7" /></svg></button></Show>
     <Show when={typing()}><input class="type" aria-label={`${p.name}, type a value`} inputmode={p.read ? 'text' : 'numeric'} value={words(p.value)} ref={el => queueMicrotask(() => { el.focus(); el.select(); })}
       onKeyDown={e => { if (e.key === 'Enter') typed(e.currentTarget.value); if (e.key === 'Escape') { setTyping(false); box.focus(); } }} onBlur={() => setTyping(false)} /></Show>
     <span aria-hidden="true">{p.name}</span>{p.children}

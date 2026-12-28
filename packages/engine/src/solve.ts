@@ -195,6 +195,9 @@ export function arrive(pack: Pack, base: State, track: Track, target: number, pi
 export const restore = (pack: Pack, s: State, traits: Record<Id, number>, only: ReadonlySet<Id>) =>
   descend(pack, s, { targets: traits, only });
 
+/** Move toward several traits at once. */
+export const aim = (pack: Pack, s: State, traits: Record<Id, number>) => descend(pack, s, { targets: traits });
+
 /** Fit a new time ceiling, changing the food as little as possible. */
 export function fitTime(pack: Pack, base: State, ceiling: number): { state: State; minutes: number; fits: boolean } {
   const s = { ...copy(base), timeCeiling: ceiling };

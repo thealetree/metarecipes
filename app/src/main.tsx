@@ -17,6 +17,7 @@ import { strict } from './pantry.ts';
 import { Learned } from './Log.tsx';
 import { Knob } from './Knob.tsx';
 import { Picker, setPicking } from './Picker.tsx';
+import { Vibe } from './Vibe.tsx';
 import { Saved, setShowing } from './Saved.tsx';
 import { Timers } from './Timers.tsx';
 import { Tools } from './Tools.tsx';
@@ -135,7 +136,7 @@ function App() {
       <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><div class="links"><Blend /><Show when={!S.mix()}><button class="link" data-tip="save" onClick={() => setShowing(true)}>Save</button><button class="link" data-tip="share" onClick={() => void share()}>Share</button></Show></div>
         <p class="soft shared" role="status"><Show when={shared()}>{x => <>{x().said}<Show when={x().link}>{l => <input readonly aria-label="Link to this recipe" value={l()} onFocus={e => e.currentTarget.select()} />}</Show></>}</Show></p></div>
       <Knobs /><InIt /><Tools /><Recipe /><Sure /></main></Show></Show>
-    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Guide enter={enter} /><Timers /><Tip /></>;
+    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Vibe enter={() => { setOpenRow(null); enter(); }} /><Guide enter={enter} /><Timers /><Tip /></>;
 }
 render(() => <App />, document.getElementById('app')!);
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLInputElement && e.target.type !== 'range') && !S.cook()) { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); } });

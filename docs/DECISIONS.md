@@ -90,7 +90,8 @@
 - **One front door:** the welcome page and the Guide window share the same content. On the welcome page the Guide link scrolls to it; anywhere else it opens over the page and closing it changes nothing.
 - **A real knob, not a picture of one:** Crispness on egg noodles, run by the same engine on a recipe of its own. It never touches the recipe being worked on.
 - **No tour:** nothing points at buttons or has to be clicked through. The details are folded shut.
-- **Feelings moved:** the mood buttons left the welcome page and are reached through "Choose a vibe", which opens the food grid with them.
+- **Choose a vibe is its own screen (Van):** nine knobs, and the food they add up to. Knobs someone sets stay where they were put; the rest follow the food. The mood buttons remain as filters in the food grid.
+- The same knobs always give the same food, whatever order they were turned in. Up to four near foods are adjusted toward the vibe and the closest wins.
 
 ## Size, units and planning
 - Recipes are always kept in grams and °F. Units only change the words, so switching back and forth never alters a recipe.

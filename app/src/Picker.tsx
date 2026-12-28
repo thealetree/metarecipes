@@ -10,12 +10,12 @@ export type Why = 'open' | 'blend';
 export const [picking, setPicking] = createSignal<Why | null>(null);
 type Food = ReturnType<typeof known>[number];
 /** Ways in for someone who knows the feeling they want, not the name. */
-export const MOODS: { name: string; fits: (f: Food) => number }[] = [
+const MOODS: { name: string; fits: (f: Food) => number }[] = [
   { name: 'Chewy', fits: f => f.m['chewiness']! - 68 }, { name: 'Soft', fits: f => f.m['tenderness']! - 56 }, { name: 'Crisp', fits: f => f.m['crispness']! - 57 }, { name: 'Airy', fits: f => f.m['airiness']! - 52 },
   { name: 'Sweet', fits: f => f.m['sweetness']! - 33 }, { name: 'Tangy', fits: f => f.m['tanginess']! - 18 }, { name: 'Under an hour', fits: f => 66 - bread.minutes(f.s) }, { name: 'No oven', fits: f => (f.s.on['bread:bake'] ? -1 : 1) },
 ];
 const MINE = { name: 'I can make now', fits: (f: Food) => (P.within().can.has(f.l.id) ? 1 : -1) };
-export const [mood, setMood] = createSignal<string | null>(null);
+const [mood, setMood] = createSignal<string | null>(null);
 
 /** Every food as a picture. Pick one to start from, or one to blend toward. */
 export function Picker(p: { choose: (l: Landmark, why: Why) => void }) {
