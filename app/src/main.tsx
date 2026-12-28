@@ -10,6 +10,7 @@ import { Tip } from './Tip.tsx';
 import { Fit } from './Fit.tsx';
 import { Cook } from './Cook.tsx';
 import { absent, FOOD, Row, setOpenRow, Ghost } from './Row.tsx';
+import { Guide, setGuiding } from './Guide.tsx';
 import { Pantry, setStocking, Short } from './Pantry.tsx';
 import { strict } from './pantry.ts';
 import { Knob } from './Knob.tsx';
@@ -109,7 +110,9 @@ function Sure() {
   return <details class="sure"><summary>How sure is this?</summary><p>{cap(S.name().l.name)} starts from the middle of {t().recipes} {t().recipes === 1 ? 'recipe' : 'recipes'} from {t().sites} {t().sites === 1 ? 'source' : 'sources'}{t().recipes < 6 ? ', which is few, so treat it as a first guess' : ''}. All {LANDMARKS.length} foods together draw on {read}. The knob scores are estimates: they follow what’s known about flour, but no one has baked every mix. Trust your eyes over the clock.</p></details>;
 }
 
-const Nav = () => <nav><button class="link" data-tip="saved" aria-haspopup="dialog" onClick={() => setShowing(true)}>Saved</button><button class="link" data-tip="pantry" aria-haspopup="dialog" onClick={() => setStocking(true)}>Pantry</button></nav>;
+/** On the welcome page the guide is already there, further down. Everywhere else it opens over the page. */
+const guide = () => { const how = document.getElementById('how'); how ? how.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) : setGuiding(true); };
+const Nav = () => <nav><button class="link" data-tip="saved" aria-haspopup="dialog" onClick={() => setShowing(true)}>Saved</button><button class="link" data-tip="pantry" aria-haspopup="dialog" onClick={() => setStocking(true)}>Pantry</button><button class="link" data-tip="guide" onClick={guide}>Guide</button></nav>;
 
 const here = () => location.hash === '#bread';
 const [inside, setInside] = createSignal(here());
@@ -124,7 +127,7 @@ function App() {
     <main>
       <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><div class="links"><Blend /><Show when={!S.mix()}><button class="link" data-tip="save" onClick={() => setShowing(true)}>Save</button></Show></div></div>
       <Knobs /><InIt /><Tools /><Recipe /><Sure /></main></Show></Show>
-    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Tip /></>;
+    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Guide enter={enter} /><Tip /></>;
 }
 render(() => <App />, document.getElementById('app')!);
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLInputElement && e.target.type !== 'range') && !S.cook()) { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); } });

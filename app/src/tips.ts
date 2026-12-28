@@ -21,6 +21,7 @@ export const TIPS: Record<string, string> = {
   effort: 'How much hands-on work it takes.',
   time: 'The longest you’re willing to wait, start to finish. Turn it down for a quicker recipe.',
 
+  guide: 'What this is, and a few ways to use it.',
   pantry: 'Mark what you have at home, and recipes can keep to it.',
   swap: 'Make it with what’s in your pantry, as close to the same as it gets.',
   haveit: 'Mark it as in your pantry.',

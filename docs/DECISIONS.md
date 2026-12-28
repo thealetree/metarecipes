@@ -85,3 +85,9 @@
 - **The pantry is off until used.** Marking something turns it on. Then foods are made from what is there, with stand-ins named, and knobs, doorways, Surprise me and pan offers never bring in anything missing. Adding something by hand is always allowed and is pointed out.
 - **Stand-ins** are judged by the model: a swap counts only if the result still works and is still recognized as the same food. Butter that is layered or rubbed in, and egg that is whipped, have none. The ratios are reasoned, not sourced.
 - **Recipes from sites that refuse Claude** were taken out, and new pages are checked against each site's rules first.
+
+## The guide (Dec 28 2026)
+- **One front door:** the welcome page and the Guide window share the same content. On the welcome page the Guide link scrolls to it; anywhere else it opens over the page and closing it changes nothing.
+- **A real knob, not a picture of one:** Crispness on egg noodles, run by the same engine on a recipe of its own. It never touches the recipe being worked on.
+- **No tour:** nothing points at buttons or has to be clicked through. The details are folded shut.
+- **Feelings moved:** the mood buttons left the welcome page and are reached through "Choose a feeling", which opens the food grid with them.

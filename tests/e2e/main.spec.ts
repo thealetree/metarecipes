@@ -159,7 +159,7 @@ test('surprise me always gives a recipe that works', async ({ page }) => {
 test('welcome: greets, never drops you into a recipe, and brings you back to yours', async ({ page }) => {
   const e = errors(page); await page.goto('./'); await expect(page.locator('.knobs')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Back to my/ })).toHaveCount(0);
   if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 860 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/welcome-${w}.png`, fullPage: true }); }
-  await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Choose a feeling' }).click(); await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Rustic loaf' }).click(); await expect(page.locator('.knobs')).toBeVisible();
   await page.goBack(); await page.getByRole('button', { name: 'Back to my rustic loaf' }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf'); expect(e).toEqual([]);
 });
@@ -349,4 +349,31 @@ for (const [width, scheme] of [[360, 'light'], [1280, 'light'], [360, 'dark']] a
   await page.getByRole('button', { name: 'Saved', exact: true }).click(); await fits(); await shot('saved'); await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Pantry', exact: true }).click(); await page.getByLabel(/Only use what I have/).check(); await fits(); await shot('pantry'); await page.keyboard.press('Escape');
   await shot('top'); await page.getByRole('group', { name: 'Missing from your pantry' }).scrollIntoViewIfNeeded(); await shot('missing');
+});
+
+test('guide: opens over a recipe, its practice knob is real, and nothing underneath changes', async ({ page }) => {
+  const e = errors(page); await start(page, 'Rustic loaf'); await page.waitForTimeout(600);
+  const kept = () => page.evaluate(() => localStorage.getItem('metarecipes-current')), before = await kept(), water = await amountOf(page, 'Water');
+  await page.getByRole('button', { name: 'Guide', exact: true }).click(); const win = page.getByRole('dialog', { name: 'Guide' }), what = win.locator('.what'), dial = win.getByRole('slider', { name: 'Crispness' });
+  await expect(what).toHaveText('Egg noodles'); await dial.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+  const b = (await dial.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 200, y, { steps: 20 });
+  await expect(what).toHaveText('Crackers'); await expect(win.locator('dl')).toContainText('was boiled'); await page.mouse.move(x, y, { steps: 20 }); await expect(what).toHaveText('Egg noodles'); await page.mouse.up(); await expect(win.locator('dl .was')).toHaveCount(0);
+  await dial.focus(); await page.keyboard.press('End'); await expect(what).toHaveText('Crackers');
+  await win.getByText('When something goes wrong').click(); await expect(win.getByText('enter what really went in')).toBeVisible();
+  await win.getByRole('button', { name: 'Close' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('h1')).toHaveText('Rustic loaf'); expect(await amountOf(page, 'Water')).toBe(water); expect(await kept()).toBe(before); expect(e).toEqual([]);
+});
+test('guide: each way in leads somewhere', async ({ page }) => {
+  const e = errors(page); await start(page, 'Rustic loaf'); const win = page.getByRole('dialog', { name: 'Guide' }), open = () => page.getByRole('button', { name: 'Guide', exact: true }).click();
+  await open(); await win.getByRole('button', { name: 'Choose a food' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('dialog .card')).toHaveCount(38); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Choose a feeling' }).click(); await expect(page.getByRole('button', { name: 'Chewy', exact: true })).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Set up my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Take me somewhere' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('.knobs')).toBeVisible();
+  await page.goto('./'); await page.getByRole('button', { name: 'Guide', exact: true }).click(); await expect(page.getByRole('heading', { name: 'A recipe that follows you' })).toBeInViewport(); await expect(win).toHaveCount(0); expect(e).toEqual([]);
+});
+for (const [width, scheme] of [[360, 'light'], [1280, 'light'], [360, 'dark']] as const) test(`guide fits, ${scheme} at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 860 }); await page.emulateMedia({ colorScheme: scheme }); const shot = async (n: string, full = false) => { if (process.env['SHOTS']) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env['SHOTS']}/${n}-${scheme}-${width}.png`, fullPage: full }); } };
+  const wide = () => page.evaluate(() => [...document.querySelectorAll('.how *, header *')].filter(n => !n.closest('svg')).map(n => ({ n, r: n.getBoundingClientRect() })).filter(({ n, r }) => r.width && (r.right > innerWidth + 1 || r.left < -1 || n.matches('button, summary') && r.height < 43.5)).map(x => x.n.textContent!.slice(0, 30)));
+  await page.goto('./'); await page.waitForTimeout(600); expect(await wide()).toEqual([]); await shot('front', true);
+  await start(page, 'Rustic loaf'); await page.getByRole('button', { name: 'Guide', exact: true }).click(); expect(await wide()).toEqual([]); await shot('guide');
+  const dial = page.getByRole('dialog', { name: 'Guide' }).getByRole('slider'); await dial.focus(); await page.keyboard.press('End'); await page.locator('dialog .try').scrollIntoViewIfNeeded(); await page.waitForTimeout(900); expect(await wide()).toEqual([]); await shot('tried');
 });

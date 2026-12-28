@@ -1,8 +1,9 @@
-import { createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
+import { createSignal, onCleanup, Show, type JSX } from 'solid-js';
 import { blend } from '../../packages/engine/src/index.ts';
 import { bread, known, LANDMARKS } from '../../packs/bread/src/index.ts';
 import { Art } from './Art.tsx';
-import { MOODS, setMood, setPicking } from './Picker.tsx';
+import { How } from './Guide.tsx';
+import { setMood, setPicking } from './Picker.tsx';
 import * as S from './store.ts';
 import { cap } from './words.ts';
 
@@ -17,10 +18,9 @@ export function Welcome(p: { enter: () => void; nav: JSX.Element }) {
     <h1>One dough. Every&nbsp;bread.</h1>
     <p class="lead">Start with something you know, then turn it chewier, crisper or sweeter. The whole recipe follows.</p>
     <div class="morph"><Art state={now().s} feel={bread.measure(now().s)} look={now().l.look} label="" /><p aria-hidden="true">{cap(now().l.name)}</p></div>
-    <div class="go"><button class="solid" onClick={() => setPicking('open')}>Pick a food</button>
+    <div class="go"><button class="solid" onClick={() => { setMood(null); setPicking('open'); }}>Pick a food</button>
       <div class="links"><button class="link" onClick={() => { S.surprise(); p.enter(); }}>Surprise me</button><Show when={S.begun()}><button class="link" onClick={p.enter}>Back to my {S.name().l.name}</button></Show></div></div>
-    <h2>In the mood for something…</h2>
-    <div class="chips"><For each={MOODS}>{m => <button class="outline" onClick={() => { setMood(m.name); setPicking('open'); }}>{m.name}</button>}</For></div>
     <p class="soft hint">{LANDMARKS.length} foods to start from, and everything in between.</p>
+    <div id="how"><How enter={p.enter} leave={() => {}} /></div>
   </main></>;
 }
