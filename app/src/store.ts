@@ -230,6 +230,8 @@ export function fix(f: Fix) { const r = applyFix(bread, state(), f); go(r.state,
 export function cookIt(way: Way, heat?: Id) { const s = refit(state(), cookBy(bread, state(), way, heat)); go(s, [], snap(), nearest(bread, s)[0]!.l === name().l ? knobs() : showing(s, null)); }
 export function setOrigin(r: Kept | null) { setFrom(r); rebase(); }
 export function openKept(r: Kept) { setBegun(true); const was = snap(); setPin(null); setFrom(r); go(copy(r.state), [], was, r.knobs); setBefore(state()); }
+/** A recipe from somewhere else, such as a past bake or a link. It is nobody's saved recipe until it's saved. */
+export function openMade(s: State, say: string | null = null, show?: Id[]) { setBegun(true); const was = snap(); setPin(null); setFrom(null); go(copy(s), [], was, show ?? nearest(bread, s)[0]!.l.knobs); setBefore(state()); setCrossed(say); }
 export function open(l: Landmark) { setBegun(true); const was = snap(); setPin(null); setFrom(null);
   // With the pantry in use, a food arrives made from what is there, and says what was swapped.
   const s = build(bread, l), m = P.strict() ? within(bread, s, P.stock()) : null;

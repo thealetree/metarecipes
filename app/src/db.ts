@@ -1,10 +1,12 @@
-/** The browser's own database. Saved recipes and the pantry belong to the whole site, so each part keeps its things under its own name. */
-type Store = 'recipes' | 'settings';
+/** The browser's own database. Recipes, bakes and the pantry belong to the whole site, so each part keeps its things under its own name. */
+type Store = 'recipes' | 'settings' | 'bakes';
 let opened: Promise<IDBDatabase> | null = null;
 const db = () => (opened ??= new Promise<IDBDatabase>((yes, no) => {
-  const q = indexedDB.open('metarecipes', 1);
-  q.onupgradeneeded = () => { q.result.createObjectStore('recipes', { keyPath: 'id' }); q.result.createObjectStore('settings', { keyPath: 'id' }); };
-  q.onsuccess = () => yes(q.result); q.onerror = () => no(q.error); q.onblocked = () => no(new Error('blocked'));
+  const q = indexedDB.open('metarecipes', 2);
+  // Only adds what is missing, so nothing from an earlier version is touched.
+  q.onupgradeneeded = () => { for (const n of ['recipes', 'settings', 'bakes']) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n, { keyPath: 'id' }); };
+  // Step aside when a newer version of the site is opened in another tab.
+  q.onsuccess = () => { const d = q.result; d.onversionchange = () => { d.close(); opened = null; }; yes(d); }; q.onerror = () => no(q.error); q.onblocked = () => no(new Error('blocked'));
 }).catch(e => { opened = null; throw e; }));
 const run = async <T>(store: Store, mode: IDBTransactionMode, go: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
   const t = (await db()).transaction(store, mode), q = go(t.objectStore(store));

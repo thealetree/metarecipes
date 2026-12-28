@@ -1,6 +1,9 @@
 import { createSignal } from 'solid-js';
 import type { Id, State } from '../../packages/engine/src/index.ts';
+import * as B from './bakes.ts';
 import * as db from './db.ts';
+import * as P from './pantry.ts';
+import { readTaste, setTaste, taste } from './taste.ts';
 import { recover, recoverKnobs } from './recover.ts';
 import * as S from './store.ts';
 import { cap } from './words.ts';
@@ -45,21 +48,25 @@ export async function putBack() { const r = gone(); if (!r) return; try { await 
 
 /* ---------- files ---------- */
 export function download() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'metarecipes', v: 1, recipes: recipes() }, null, 1)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'metarecipes', v: 1, recipes: recipes(), bakes: B.bakes(), pantry: { have: [...P.stock()], strict: P.strict() }, taste: taste() }, null, 1)], { type: 'application/json' }));
   const a = document.createElement('a'); a.href = url; a.download = `metarecipes-${new Date().toLocaleDateString('sv')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 /** Adds what is in the file. Nothing already saved is replaced. */
 export async function bringIn(f: File) {
   setGone(null);
-  let found: Kept[] = [], total = 0;
-  try { const x = JSON.parse(await f.text()) as { app?: unknown; recipes?: unknown }; if (x.app !== 'metarecipes' || !Array.isArray(x.recipes)) throw 0; total = x.recipes.length; found = x.recipes.map(readKept).filter(r => r !== null); }
+  let found: Kept[] = [], total = 0, made: B.Bake[] = [], learned: unknown = null, shelf: { have: string[]; strict: boolean } | null = null;
+  try { const x = JSON.parse(await f.text()) as { app?: unknown; recipes?: unknown; bakes?: unknown; taste?: unknown; pantry?: { have?: unknown; strict?: unknown } }; if (x.app !== 'metarecipes' || !Array.isArray(x.recipes)) throw 0; total = x.recipes.length; found = x.recipes.map(readKept).filter(r => r !== null); made = Array.isArray(x.bakes) ? x.bakes.map(B.readBake).filter(b => b !== null) : []; learned = x.taste; if (Array.isArray(x.pantry?.have)) shelf = { have: x.pantry.have.filter(id => P.EVERYTHING.includes(id as string)) as string[], strict: x.pantry.strict === true }; }
   catch { setWord('That file isn’t a MetaRecipes download.'); return; }
-  let added = 0, same = 0;
+  let added = 0, same = 0, bakes = 0;
   try { for (const r of found) {
     const here = recipes().find(y => y.id === r.id);
     if (here && here.name === r.name && JSON.stringify(here.state) === JSON.stringify(r.state)) { same++; continue; }
     await store(here ? { ...r, id: crypto.randomUUID(), name: free(r.name) } : { ...r, name: free(r.name) }); added++;
-  } } catch { failed(); return; }
+  }
+  for (const b of made) if (!B.bakes().some(y => y.id === b.id)) { await B.log(b); bakes++; } } catch { failed(); return; }
+  // Adjustments and the pantry only come along to a device that has none of its own.
+  if (shelf?.strict && !P.strict()) P.haveOnly(shelf.have);
+  if (!Object.keys(taste()).length && Object.keys(readTaste(learned)).length) setTaste(readTaste(learned));
   const bad = total - found.length;
-  setWord([`Added ${added} ${added === 1 ? 'recipe' : 'recipes'}.`, same ? `${same} ${same === 1 ? 'was' : 'were'} already here.` : '', bad ? `${bad} couldn’t be read.` : ''].filter(Boolean).join(' '));
+  setWord([`Added ${added} ${added === 1 ? 'recipe' : 'recipes'}.`, bakes ? `And ${bakes} ${bakes === 1 ? 'bake' : 'bakes'}.` : '', same ? `${same} ${same === 1 ? 'was' : 'were'} already here.` : '', bad ? `${bad} couldn’t be read.` : ''].filter(Boolean).join(' '));
 }

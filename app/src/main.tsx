@@ -14,6 +14,7 @@ import { absent, FOOD, Row, setOpenRow, Ghost } from './Row.tsx';
 import { Guide, setGuiding } from './Guide.tsx';
 import { Pantry, setStocking, Short } from './Pantry.tsx';
 import { strict } from './pantry.ts';
+import { Learned } from './Log.tsx';
 import { Knob } from './Knob.tsx';
 import { Picker, setPicking } from './Picker.tsx';
 import { Saved, setShowing } from './Saved.tsx';
@@ -21,6 +22,8 @@ import { Timers } from './Timers.tsx';
 import { Tools } from './Tools.tsx';
 import { Welcome } from './Welcome.tsx';
 import { settled } from './motion.ts';
+import { arrive, share, shared } from './share.ts';
+import * as T from './taste.ts';
 import * as S from './store.ts';
 import { Timeline } from './Timeline.tsx';
 import { amount, brief, cap, list, minutesFrom, nameOf, say, time } from './words.ts';
@@ -32,7 +35,7 @@ const [more, setMore] = createSignal(false), [adding, setAdding] = createSignal(
 function Knobs() {
   // A pinned knob keeps showing its goal while the recipe falls short of it.
   const goal = (k: Id) => { if (S.turned() === k && S.asked() !== null) return S.asked(); const p = S.pin(); return p?.trait === k && !S.dragging() && Math.abs(p.value - S.feel()[k]!) > 1.5 ? p.value : null; };
-  const one = (k: Id) => <Knob name={nameOf(k)} tip={k} value={S.feel()[k]!} was={S.felt()[k]!} on={S.turned() === k} asked={goal(k)} grab={() => S.grab(k)} pull={S.pull} release={() => S.release()} pinned={S.pin()?.trait === k} pin={() => S.pinTo(k)}><Show when={S.edge()?.trait === k && S.edge()}>{e => <Beyond edge={e()} />}</Show><Show when={S.arrived()?.trait === k && S.arrived()}>{a => <em class="now" aria-hidden="true">{a().name}</em>}</Show></Knob>;
+  const one = (k: Id) => <Knob name={nameOf(k)} tip={k} value={T.felt(k, S.feel()[k]!)} was={T.felt(k, S.felt()[k]!)} on={S.turned() === k} asked={(g => (g === null ? null : T.felt(k, g)))(goal(k))} grab={() => S.grab(k)} pull={v => S.pull(T.asked(k, v))} release={() => S.release()} pinned={S.pin()?.trait === k} pin={() => S.pinTo(k)}><Show when={S.edge()?.trait === k && S.edge()}>{e => <Beyond edge={e()} />}</Show><Show when={S.arrived()?.trait === k && S.arrived()}>{a => <em class="now" aria-hidden="true">{a().name}</em>}</Show></Knob>;
   const rest = () => bread.traits.map(t => t.id).filter(k => !S.knobs().includes(k));
   return <section aria-label="How it feels" onMouseDown={e => { if (!(e.target as Element).closest('button, input')) e.preventDefault(); }}>
     <div class="knobs"><For each={S.knobs()}>{one}</For></div>
@@ -50,7 +53,7 @@ function Status() {
   const changed = createMemo(() => { const a = S.weighed(), b = S.weights(); return Object.keys(b).filter(k => a[k] !== undefined && b[k]! > .3).map(k => ({ k, r: Math.log(b[k]! / a[k]!) })).filter(x => Math.abs(x.r) > .04).sort((x, y) => Math.abs(y.r) - Math.abs(x.r)).slice(0, 2); });
   const line = () => { const p = S.problem(); if (p) return p.text; const n = S.notes()[0]; if (n) return `${nameOf(n.id)} is now ${amount(n.id, n.to)}. ${n.why}`;
     if (S.crossed()) return S.crossed()!;
-    const c = changed(); if (S.turned() && c.length) return `${list(c.map(x => `${x.r > 0 ? 'more' : 'less'} ${nameOf(x.k).toLowerCase()}`)).replace(/^./, x => x.toUpperCase())}`; const g = S.pin(); if (g && !S.turned()) { const at = S.feel()[g.trait]!, name = nameOf(g.trait); return Math.abs(at - g.value) > 1.5 ? `${name} is pinned at ${Math.round(g.value)}. ${Math.round(at)} is as near as this recipe gets.` : `${name} is pinned at ${Math.round(g.value)}. Everything else works around it.`; }
+    const c = changed(); if (S.turned() && c.length) return `${list(c.map(x => `${x.r > 0 ? 'more' : 'less'} ${nameOf(x.k).toLowerCase()}`)).replace(/^./, x => x.toUpperCase())}`; const g = S.pin(); if (g && !S.turned()) { const at = T.felt(g.trait, S.feel()[g.trait]!), to = T.felt(g.trait, g.value), name = nameOf(g.trait); return Math.abs(at - to) > 1.5 ? `${name} is pinned at ${Math.round(to)}. ${Math.round(at)} is as near as this recipe gets.` : `${name} is pinned at ${Math.round(to)}. Everything else works around it.`; }
     return S.turned() ? ' ' : matchMedia('(pointer: coarse)').matches ? 'Drag a knob sideways' : 'Drag a knob up or right for more'; };
   const calm = settled(line, 90);
   return <div class="status">
@@ -110,16 +113,17 @@ function Blend() {
 
 function Sure() {
   const t = () => typical(S.name().l), read = LANDMARKS.reduce((n, l) => n + typical(l).recipes, 0);
-  return <details class="sure"><summary>How sure is this?</summary><p>{cap(S.name().l.name)} starts from the middle of {t().recipes} {t().recipes === 1 ? 'recipe' : 'recipes'} from {t().sites} {t().sites === 1 ? 'source' : 'sources'}{t().recipes < 6 ? ', which is few, so treat it as a first guess' : ''}. All {LANDMARKS.length} foods together draw on {read}. The knob scores are estimates: they follow what’s known about flour, but no one has baked every mix. Trust your eyes over the clock.</p></details>;
+  return <details class="sure"><summary>How sure is this?</summary><p>{cap(S.name().l.name)} starts from the middle of {t().recipes} {t().recipes === 1 ? 'recipe' : 'recipes'} from {t().sites} {t().sites === 1 ? 'source' : 'sources'}{t().recipes < 6 ? ', which is few, so treat it as a first guess' : ''}. All {LANDMARKS.length} foods together draw on {read}. The knob scores are estimates: they follow what’s known about flour, but no one has baked every mix. Trust your eyes over the clock.</p><Learned /></details>;
 }
 
 /** On the welcome page the guide is already there, further down. Everywhere else it opens over the page. */
 const guide = () => { const how = document.getElementById('how'); how ? how.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) : setGuiding(true); };
 const Nav = () => <nav><button class="link" data-tip="saved" aria-haspopup="dialog" onClick={() => setShowing(true)}>Saved</button><button class="link" data-tip="pantry" aria-haspopup="dialog" onClick={() => setStocking(true)}>Pantry</button><button class="link" data-tip="guide" onClick={guide}>Guide</button></nav>;
 
-const here = () => location.hash === '#bread';
+const here = () => /^#bread(\/|$)/.test(location.hash);
+arrive();
 const [inside, setInside] = createSignal(here());
-addEventListener('hashchange', () => { setInside(here()); scrollTo(0, 0); });
+addEventListener('hashchange', () => { arrive(); setInside(here()); scrollTo(0, 0); });
 export const enter = () => { if (!here()) location.hash = 'bread'; };
 function App() {
   const label = createMemo(() => S.name()), about = settled(() => label().about, 120), look = createMemo(() => (S.state().pick['form'] === label().l.pick['form'] ? label().l.look : undefined));
@@ -128,7 +132,8 @@ function App() {
   const size = () => label().l.name.length + 1.6;
   return <><Show when={!S.cook()} fallback={<Cook />}><Show when={inside()} fallback={<Welcome enter={enter} nav={<Nav />} />}><header><a class="brand" href="#">MetaBread</a><Nav /></header>
     <main>
-      <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><div class="links"><Blend /><Show when={!S.mix()}><button class="link" data-tip="save" onClick={() => setShowing(true)}>Save</button></Show></div></div>
+      <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><div class="links"><Blend /><Show when={!S.mix()}><button class="link" data-tip="save" onClick={() => setShowing(true)}>Save</button><button class="link" data-tip="share" onClick={() => void share()}>Share</button></Show></div>
+        <p class="soft shared" role="status"><Show when={shared()}>{x => <>{x().said}<Show when={x().link}>{l => <input readonly aria-label="Link to this recipe" value={l()} onFocus={e => e.currentTarget.select()} />}</Show></>}</Show></p></div>
       <Knobs /><InIt /><Tools /><Recipe /><Sure /></main></Show></Show>
     <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Guide enter={enter} /><Timers /><Tip /></>;
 }

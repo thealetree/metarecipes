@@ -4,6 +4,7 @@ import { bread, room, write } from '../../packs/bread/src/index.ts';
 import { controlOf, cook, keepCooking } from './store.ts';
 import { units } from './units.ts';
 import { amount, list, nameOf, say, time, weight } from './words.ts';
+import { Rate } from './Log.tsx';
 import { Timeline } from './Timeline.tsx';
 import { lit, startTimer, timers } from './Timers.tsx';
 
@@ -19,7 +20,8 @@ export function Cook() {
   const timed = () => { const s = step(), m = s.id === 'heat' ? 0 : s.id === 'cook' ? s.minutes * .9 : s.minutes; return (s.wait || ['cook', 'covered', 'boil', 'steam', 'knead', 'whip'].includes(s.id)) && m >= .25 ? (m < 1 ? m : Math.round(m)) : null; };
   // What else can go differently: how long a wait ran, or how hot the oven really was.
   const other = () => { const p = bread.plan(x().now)[x().step]; return p?.sets.find(id => ['min', 'h', '°F'].includes(controlOf(id).unit)); };
-  return <main class="cook">
+  const [over, setOver] = createSignal(false);
+  return <main class="cook"><Show when={!over()} fallback={<Rate state={x().now} done={() => { keepCooking(null); scrollTo(0, 0); }} />}>
     <Show when={slip()} fallback={<>
       <div class="bar"><button class="link" onClick={() => keepCooking(null)}>Close</button><span class="soft">Step {x().step + 1} of {steps().length}</span></div>
       <Timeline steps={steps()} now={x().step} />
@@ -34,9 +36,9 @@ export function Cook() {
       </ul><p class="soft hint">Too much or too little went in? Tap the amount.</p></Show>
       <Show when={other()}>{id => <button class="link" onClick={() => setSlip({ id: id(), planned: x().now.amount[id()]!, actual: x().now.amount[id()]! })}>{controlOf(id()).unit === '°F' ? 'Hotter or cooler than planned?' : 'Took longer or shorter?'}</button>}</Show>
       <Show when={x().actual.length}><p class="hint">Recipe updated for {list(x().actual.map(a => nameOf(a.id).toLowerCase()))}. <button class="link" onClick={() => keepCooking(undo(x()))}>Undo</button></p></Show>
-      <div class="next"><button class="solid" onClick={() => (x().step + 1 < steps().length ? move(1) : keepCooking(null))}>{x().step + 1 < steps().length ? `Next: ${steps()[x().step + 1]!.title.toLowerCase()}` : 'Done'}</button>
+      <div class="next"><button class="solid" onClick={() => (x().step + 1 < steps().length ? move(1) : (setOver(true), scrollTo(0, 0)))}>{x().step + 1 < steps().length ? `Next: ${steps()[x().step + 1]!.title.toLowerCase()}` : 'Done'}</button>
         <Show when={x().step}><button class="link" onClick={() => move(-1)}>Back a step</button></Show><Show when={lit()}><p class="soft hint">Your screen will stay on.</p></Show></div>
-    </>}>{s => <Slip id={s().id} planned={s().planned} close={() => setSlip(null)} />}</Show>
+    </>}>{s => <Slip id={s().id} planned={s().planned} close={() => setSlip(null)} />}</Show></Show>
   </main>;
 }
 

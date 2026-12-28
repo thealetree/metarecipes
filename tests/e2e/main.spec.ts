@@ -402,3 +402,27 @@ test('timers keep counting across steps and visits, and say when they are done',
   await t.getByRole('button', { name: /^Resume/ }).click(); await page.locator('.next .solid').click(); await page.reload(); await expect(t.getByRole('timer')).toBeVisible();
   await page.clock.fastForward(4 * 36e5); await page.clock.runFor(1000); await expect(t.getByRole('timer')).toHaveText('Time’s up'); await expect(t.getByRole('alert')).toContainText('Time’s up'); await t.getByRole('button', { name: /^Clear/ }).click(); await expect(t).toHaveCount(0); expect(e).toEqual([]);
 });
+
+test('a finished bake is logged, and teaches the knobs, until that is undone', async ({ page }) => {
+  const e = errors(page); await start(page, 'Rustic loaf'); const tang = page.locator('.knobs').getByRole('slider', { name: 'Tanginess' }), was = +(await tang.getAttribute('aria-valuenow'))!, water = await amountOf(page, 'Water');
+  await page.getByRole('button', { name: 'Start cooking' }).click(); const next = page.locator('.next .solid'); for (let i = 0; i < 25 && await next.innerText() !== 'Done'; i++) await next.click(); await next.click();
+  await expect(page.getByRole('heading', { name: 'How did it turn out?' })).toBeVisible(); await page.locator('.starry label').nth(3).click(); await page.getByLabel('Notes').fill('Lovely crust <b>x</b>');
+  await page.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }); await expect(page.locator('.shot img')).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Tanginess' }).getByRole('radio', { name: 'Less' }).click(); if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/rate.png`, fullPage: true }); await page.getByRole('button', { name: 'Save to my bakes' }).click();
+  // The knob now reads lower for the very same recipe, and can still be put exactly where it's asked.
+  await expect.poll(async () => +(await tang.getAttribute('aria-valuenow'))!).toBeLessThan(was - 3); expect(await amountOf(page, 'Water')).toBe(water);
+  await page.reload(); await expect.poll(async () => +(await tang.getAttribute('aria-valuenow'))!).toBeLessThan(was - 3); await tang.focus(); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(900); const up = +(await tang.getAttribute('aria-valuenow'))!; expect(up).toBeGreaterThan(was - 8);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: 'Saved', exact: true }).click(); await page.getByRole('button', { name: 'My bakes' }).click(); const win = page.locator('dialog[open]'); await expect(win.locator('.bakes')).toContainText('Lovely crust <b>x</b>'); await expect(win.getByRole('img', { name: '4 out of 5' })).toBeVisible(); if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/bakes.png` });
+  await win.getByRole('button', { name: 'Undo the tanginess adjustment' }).click(); await win.getByRole('button', { name: 'Delete the Rustic loaf bake' }).click(); await expect(win.locator('.bakes')).toHaveCount(0); await win.getByRole('button', { name: 'Put it back' }).click(); await win.getByRole('button', { name: 'Make Rustic loaf again' }).click();
+  await expect.poll(async () => +(await tang.getAttribute('aria-valuenow'))!).toBe(was); expect(e).toEqual([]);
+});
+
+test('a shared link opens the exact recipe, and undo brings back your own', async ({ page, browser }) => {
+  const e = errors(page); await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); await start(page, 'Bagels'); await page.getByRole('button', { name: 'More water' }).click(); await page.waitForTimeout(700); const water = await amountOf(page, 'Water');
+  await page.getByRole('button', { name: 'Share' }).click(); await expect(page.locator('.shared')).toContainText('Link copied'); const url = await page.evaluate(() => navigator.clipboard.readText()); expect(url).toContain('/metarecipes/#bread/1.');
+  const other = await (await browser.newContext()).newPage(); await start(other, 'Pancakes'); await other.goto(url); await expect(other.locator('h1')).toHaveText('Bagels'); await expect.poll(() => amountOf(other, 'Water')).toBe(water); expect(other.url()).toMatch(/#bread$/);
+  await other.getByRole('button', { name: 'Undo', exact: true }).click(); await expect(other.locator('h1')).toHaveText('Pancakes');
+  await other.goto('./#bread/1.nonsense'); await expect(other.locator('.shared')).toContainText('couldn’t be opened'); await expect(other.locator('h1')).toHaveText('Pancakes');
+  const fresh = await (await browser.newContext()).newPage(); await fresh.goto(url); await expect(fresh.locator('h1')).toHaveText('Bagels'); expect(e).toEqual([]);
+});

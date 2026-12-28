@@ -1,0 +1,39 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a link shared on December 28, 2026 still opens the same recipe 1`] = `
+{
+  "bread:breadFlour": 373.1,
+  "bread:salt": 9.5,
+  "bread:starter": 90,
+  "bread:water": 345,
+  "bread:wholeWheat": 81.9,
+}
+`;
+
+exports[`a link shared on December 28, 2026 still opens the same recipe 2`] = `
+{
+  "burner": "gas",
+  "form": "round",
+  "loads": "one",
+  "pot": "pot",
+  "size": "regular",
+  "source": "home",
+  "surface": "dutchOven",
+}
+`;
+
+exports[`everything has a place in a link, and places never move 1`] = `"breadFlour plainFlour cakeFlour wholeWheat spelt rye semolina water milk egg butter oil topOil sugar honey yeast starter powder soda salt acid malt seeds herbs rub whip scald autolyse knead fold laminate rest rise cold proof thick dark bake lid griddle fry boil bath steam room altitude"`;
+
+exports[`everything has a place in a link, and places never move 2`] = `"stretchiness chewiness airiness holes tenderness moistness flakiness silkiness thickness crispness browning tanginess sweetness richness earthiness smokiness keeping forgiveness effort"`;
+
+exports[`everything has a place in a link, and places never move 3`] = `
+[
+  "form: strands sheet case slab ring round loaf long disc",
+  "source: home convection toaster airFryer pizzaOven gas electric induction griddle grill campfire coals campStove",
+  "surface: rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare",
+  "burner: home convection toaster airFryer pizzaOven gas electric induction griddle grill campfire coals campStove none",
+  "pot: rock stone steel castIron sheet metalPan dish dutchOven pot loafPan lidded muffinTin tartTin carbonSteel stainless nonstick tawa cloche wok steamer grate bare",
+  "size: small regular large",
+  "loads: 2 3 4 5 6 one pair",
+]
+`;
