@@ -41,7 +41,7 @@ const Edge = (p: { n: number }) => <svg class="edge" viewBox="0 0 1440 120" pres
 export function How(p: { enter: () => void; leave: () => void; /** Partway through cooking there is a recipe to protect, so nothing here starts another. */ busy?: boolean; /** The welcome page already offers the four ways at its top. */ front?: boolean }) {
   return <div class="how">
     <section class="idea" aria-label="The idea"><Show when={p.front}><Edge n={0} /></Show><h2>A recipe that follows you</h2><p class="lead">Most recipes are fixed. This one is alive. Say how you want it to turn out, and the ingredients, times and steps change to match.</p></section>
-    <section class="trying" aria-label="Try it"><Show when={p.front}><Edge n={1} /></Show><h2>Try a knob</h2><Try /></section>
+    <section class="trying" aria-label="Try it"><Show when={p.front}><Edge n={1} /></Show><h2>Try a knob</h2><p class="lead">Every recipe here comes with knobs like this one. Turn one and the ingredients, times and steps adjust as you go. Here’s a little example with egg noodles, so play all you like.</p><Try /></section>
     <Show when={!p.front}><section aria-label="Ways to use it"><h2>Four ways to use it</h2><Ways enter={p.enter} leave={p.leave} busy={p.busy} /></section></Show>
     <section class="knowing" aria-label="Good to know"><Show when={p.front}><Edge n={2} /></Show><h2>Good to know</h2><div class="know"><For each={KNOW}>{([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>}</For></div></section>
   </div>;
