@@ -32,8 +32,8 @@ export function Ways(p: { enter: () => void; leave: () => void; busy?: boolean |
   return <ul class="ways"><For each={WAYS}>{w => <li><button disabled={p.busy} onClick={() => { p.leave(); w.act(p.enter); }}><svg viewBox="0 0 96 72" aria-hidden="true">{PIC[w.pic]!()}</svg><b>{w.name}</b><span>{w.text}</span></button></li>}</For></ul>;
 }
 
-/** Where one color flows into the next on the welcome page. No two edges are the same, and none mirrors the one above it. */
-const EDGES = ['M0 84C230 6 430 4 720 52S1210 124 1440 34V121H0Z', 'M0 92C170 58 320 6 560 8S980 112 1230 114C1320 114 1390 102 1440 84V121H0Z', 'M0 66C250 128 520 26 850 16S1290 112 1440 92V121H0Z'];
+/** Where one color flows into the next on the welcome page. Each crests about a quarter of a wave away from the one above, so no two run parallel or mirror each other. */
+const EDGES = ['M0 84C230 6 430 4 720 52S1210 124 1440 34V121H0Z', 'M0 78C70 98 150 108 240 108C450 108 580 12 840 12C1080 12 1260 60 1440 94V121H0Z', 'M0 22C170 40 340 110 580 110C820 110 950 10 1180 10C1280 10 1370 24 1440 46V121H0Z'];
 const Edge = (p: { n: number }) => <svg class="edge" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d={EDGES[p.n]!} /></svg>;
 
 /** The idea, one knob to try, four ways in, and answers. The same on the welcome page and in the window. */
