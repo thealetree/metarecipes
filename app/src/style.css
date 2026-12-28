@@ -1,5 +1,5 @@
-:root { color-scheme: light dark; --bg: #fff; --ink: #141a3a; --soft: #555b78; --line: #dcdfea; --set: #1f3fd1; --link: #1f3fd1; --dot: #f2604a; --idle: #eef0f7; --work: #ffd84d; --rise: #beecdd; --cooking: #ffca90; --cool: #e6e8f0; --hole: #fff; --low: #d5dcf8; --high: #8b9ff0; --press: #5f74dc; }
-@media (prefers-color-scheme: dark) { :root { --bg: #11152c; --ink: #eef0fb; --soft: #aab1d2; --line: #2d3459; --set: #4562f5; --link: #a3b4ff; --dot: #ff8b78; --idle: #252c52; --rise: #73ad9b; --cooking: #c58440; --cool: #a7abbd; --hole: #f3cf8c; --low: #323c70; --high: #5668bd; --press: #2b3f9f; } }
+:root { color-scheme: light dark; --bg: #fff; --ink: #141a3a; --soft: #555b78; --line: #dcdfea; --set: #1f3fd1; --link: #1f3fd1; --dot: #f2604a; --idle: #eef0f7; --work: #ffd84d; --rise: #beecdd; --cooking: #ffca90; --cool: #e6e8f0; --hole: #fff; --low: #d5dcf8; --high: #8b9ff0; --press: #5f74dc; --stop: #d3222a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #11152c; --ink: #eef0fb; --soft: #aab1d2; --line: #2d3459; --set: #4562f5; --link: #a3b4ff; --dot: #ff8b78; --idle: #252c52; --rise: #73ad9b; --cooking: #c58440; --cool: #a7abbd; --hole: #f3cf8c; --low: #323c70; --high: #5668bd; --press: #2b3f9f; --stop: #ff7070; } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 18px/1.45 'Familjen Grotesk Variable', system-ui, sans-serif; }
@@ -22,7 +22,10 @@ main { padding: 0 24px 64px; max-width: 928px; margin: 0 auto; }
 @keyframes arrive { from { opacity: 0; } }
 .hole, .page { fill: var(--hole); } .page { fill: var(--bg); } .oil { fill: #ffd84d; } .seed { fill: #fff3d6; } .sprig { fill: #2f7d4f; stroke: #2f7d4f; stroke-width: 3; } .shine { fill: none; stroke: #fff; stroke-opacity: .45; stroke-width: 9; stroke-linecap: round; } .layer { stroke: #fff3d6; }
 .knobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; padding-top: 24px; }
-.knob { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 16px; line-height: 1.2; text-align: center; }
+.turning, .turning * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; } .knobs, .status, .hero, button, summary, header, .rows { user-select: none; -webkit-user-select: none; }
+.whatis { position: fixed; z-index: 20; max-width: min(280px, calc(100vw - 24px)); padding: 9px 13px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 16px; line-height: 1.35; pointer-events: none; animation: arrive .15s; }
+.now { position: absolute; z-index: 4; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 99px; background: var(--ink); color: var(--bg); font-style: normal; font-weight: 700; white-space: nowrap; pointer-events: none; animation: arrive .18s; }
+.knob { position: relative; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 16px; line-height: 1.2; text-align: center; }
 .dial { width: 92px; height: 92px; border-radius: 50%; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; } .dial:active { cursor: grabbing; } .dial:focus-visible { border-radius: 50%; outline-offset: 0; }
 .dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .disc { fill: var(--idle); transition: fill .18s; } .on .disc { fill: var(--press); }
@@ -42,8 +45,12 @@ main { padding: 0 24px 64px; max-width: 928px; margin: 0 auto; }
 main > section + section { padding-top: 72px; }
 .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; min-height: 44px; } h2 { font-size: 28px; line-height: 1.1; font-weight: 700; } h3 { font-size: 16px; font-weight: 600; margin: 16px 0 10px; } .add { padding-bottom: 24px; }
 .rows > li { border-top: 1px solid var(--line); }
-.row { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; font-variant-numeric: tabular-nums; } .row > span:first-child { flex: 1; } .row > b { min-width: 66px; text-align: right; white-space: nowrap; }
+.row { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; font-variant-numeric: tabular-nums; } .row > span:first-child { flex: 1; } .line { display: flex; align-items: center; min-height: 60px; } .line .row { flex: 1; min-width: 0; } .line .row > span { line-height: 1.2; } .line > b { min-width: 68px; padding: 0 2px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.step { flex: 0 0 38px; height: 44px; padding: 0; display: grid; place-items: center; touch-action: manipulation; } .step svg { width: 36px; height: 36px; padding: 8px; border-radius: 50%; fill: none; stroke: var(--link); stroke-width: 2.4; stroke-linecap: round; transition: background .12s; } .step.out, span.step { margin-left: 8px; } .step.out svg { stroke: var(--soft); } .step.out:active svg { stroke: var(--stop); }
+@media (hover: hover) { .step:not(:disabled):hover svg { background: var(--line); } .step.out:hover svg { stroke: var(--stop); } } @media (min-width: 720px) { .step.out, span.step { margin-left: 20px; } .line > b { min-width: 92px; } }
+.ghost { min-height: 60px; color: var(--soft); } .put { color: var(--link); font-weight: 600; padding-right: 10px; } .row > b { min-width: 66px; text-align: right; white-space: nowrap; }
 
+.line .was { display: block; font-size: 14px; height: 0; } .line .was.show { height: auto; }
 .was { color: var(--soft); font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; } .was:not(:empty)::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: var(--dot); margin-left: 10px; vertical-align: 1px; }
 .edit { padding: 0 0 12px; } .edit .links { gap: 0 20px; } input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--set); touch-action: pan-y; }
 .when { font-weight: 700; line-height: 1.4; } .total { font-size: 16px; margin-bottom: 16px; min-height: 24px; }

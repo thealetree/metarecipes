@@ -126,9 +126,19 @@ export function problem(s: State): Problem | null {
   return null;
 }
 
+/** How fast a dough's yeast and starter work together, as if it were all instant yeast. */
+const lively = (s: State) => a(s, 'yeast') + a(s, 'starter') * .014;
+/** More yeast or starter means a shorter wait, and less a longer one. Not all the way, so the result still changes too. Judgment, not measured. */
+function retime(before: State, n: State): void {
+  const was = lively(before), now = lively(n);
+  if (was <= 0 || now <= 0 || has(n, 'powder')) return;
+  for (const x of ['rise', 'proof']) if (has(n, x) && has(before, x) && !n.locks.includes(b(x))) n.amount[b(x)] = Math.min(x === 'rise' ? 600 : 240, Math.max(x === 'rise' ? 30 : 15, a(n, x) * (was / now) ** .7));
+}
+
 /** When a person changes one thing, keep the dough as wet as it felt. */
 export function couple(before: State, after: State, changed: string): State {
   const id = changed.replace('bread:', ''), n = copy(after);
+  if (id === 'yeast' || id === 'starter') retime(before, n);
   const by = [b('water'), b('milk')].find(x => n.on[x] && !n.locks.includes(x) && x !== changed);
   if (!by || ['water', 'thick'].includes(id)) return n;
   const flour = flourMix(before).drinks / 100, target = hydration(before) / flour;

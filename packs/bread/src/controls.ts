@@ -43,7 +43,7 @@ export const TRAITS = [
   ['stretchiness', 'Stretchiness'], ['chewiness', 'Chewiness'], ['airiness', 'Airiness'], ['tenderness', 'Tenderness'], ['moistness', 'Moistness'],
   ['flakiness', 'Flakiness'], ['silkiness', 'Silkiness'], ['thickness', 'Thickness'], ['crispness', 'Crispness'], ['browning', 'Browning'],
   ['tanginess', 'Tanginess'], ['sweetness', 'Sweetness'], ['richness', 'Richness'], ['earthiness', 'Earthiness'], ['smokiness', 'Smokiness'],
-  ['keeping', 'Keeping quality'], ['forgiveness', 'Forgiveness'], ['effort', 'Effort'],
+  ['keeping', 'Stays fresh'], ['forgiveness', 'Forgiveness'], ['effort', 'Effort'],
 ].map(([id, name]) => ({ id: id!, name: name! }));
 
 export const FORMS = ['strands', 'sheet', 'case', 'slab', 'ring', 'round', 'loaf', 'long', 'disc'] as const;

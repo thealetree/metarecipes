@@ -14,18 +14,22 @@ function wake(m: Mover) {
   movers.add(m);
   if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
 }
+let easy = 0;
+/** Something big just changed: let everything take its time getting there. */
+export const leap = () => { easy = performance.now() + 900; };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
  * Follow a value without ever jumping, overshooting or shaking. `speed` is how quickly it closes in, per second.
+ * While `held`, it is simply where the hand is.
  * It keeps its momentum when the target moves again mid-glide, so a long drag reads as one motion.
  */
-export function glide(target: Accessor<number>, speed = 16): Accessor<number> {
+export function glide(target: Accessor<number>, speed = 16, held: () => boolean = () => false): Accessor<number> {
   let x = untrack(target), v = 0, aim = x;
   const [at, set] = createSignal(x);
   const move: Mover = dt => {
-    const d = x - aim, k = (v + speed * d) * dt, e = Math.exp(-speed * dt);
-    x = aim + (d + k) * e; v = (v - speed * k) * e;
+    const w = performance.now() < easy ? Math.min(speed, 8) : speed, d = x - aim, k = (v + w * d) * dt, e = Math.exp(-w * dt);
+    x = aim + (d + k) * e; v = (v - w * k) * e;
     const size = Math.max(1, Math.abs(aim));
     if (Math.abs(x - aim) < size * 2e-4 && Math.abs(v) < size * 5e-3) { x = aim; v = 0; }
     set(x);
@@ -33,6 +37,7 @@ export function glide(target: Accessor<number>, speed = 16): Accessor<number> {
   };
   createEffect(() => {
     const next = target();
+    if (held()) { x = aim = next; v = 0; movers.delete(move); set(x); return; }
     if (next === aim) return;
     aim = next;
     if (still.matches) { x = aim; v = 0; set(x); } else wake(move);

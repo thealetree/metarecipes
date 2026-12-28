@@ -52,3 +52,13 @@
 - **Doorways.** A knob stops at its limit and a small card says what pushing on would change. The next push the same way goes through; one doorway per push. Turning back before letting go, or Undo, returns the exact recipe. This replaces the list of suggestions, and the old rule that a knob never adds, removes or swaps anything: now it can, but only after saying so.
 - **Where they lead.** `packs/bread/src/doors.ts` offers the smallest real change that helps: one ingredient in or out, the same dough cooked another way, or part of the way to the closest known food. Locks and a pinned knob count. Weights there are judgment, checked by reading the results for every food.
 - **Cooking is a main choice.** Boiled, steamed, baked, griddled, fried, or boiled then baked. Choosing an oven for a pot of noodles bakes them.
+
+## Dec 28, later: knobs follow the hand
+- **No stopping.** Van found the stop-and-push doorways clunky and confusing. This replaces them: the knob in hand is always exactly where it's put, and the recipe comes as close as it can. Where there's a gap between two foods, it changes over halfway across, and changes back on the way back. A small label names the food it has become. Let go, and the knob settles on what the recipe really is.
+- **Reach, measured** over every food's own knobs, in steps of 5: within 3 points of the hand 85% of the time, within 10 points 95%. Smokiness is the weak one, since it needs a fire.
+- **Knobs stay where they are** when a turn makes another food. Swapping them on release made the others jump.
+- **Clicks and highlighting.** The whole knob, label included, is the handle. Dragging can't select text. One click no longer opens the number box; a double-click or Enter does.
+- **"Stays fresh"** replaces "Keeping quality".
+- **Tooltips** appear when the mouse rests on something for 0.6 seconds, never mid-drag or on touch. Words live in `app/src/tips.ts`; a test fails if a control has none.
+- **Amounts in plain sight.** Every row has less, more and take-out buttons; the name still opens the slider and lock. The add list stays open.
+- **Yeast and starter** work alone or together, and where one is in, the other is offered. Changing either by hand re-times unlocked rises (weaker lift, longer wait) by the ratio to the power .7, so the result changes too. That exponent is judgment.

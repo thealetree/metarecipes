@@ -12,7 +12,7 @@ export const bread: Pack = {
 };
 export * from './landmarks.ts';
 export { SIZES, SOURCES, SURFACES } from './heat.ts';
-export { INGREDIENTS, FORMS } from './controls.ts';
+export { FLOURS, INGREDIENTS, FORMS } from './controls.ts';
 export { repan, vesselWidth } from './plan.ts';
 export { hands } from './traits.ts';
 export * from './doors.ts';
