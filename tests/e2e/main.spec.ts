@@ -160,7 +160,7 @@ test('surprise me always gives a recipe that works', async ({ page }) => {
 test('welcome: greets, never drops you into a recipe, and brings you back to yours', async ({ page }) => {
   const e = errors(page); await page.goto('./'); await expect(page.locator('.knobs')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Back to my/ })).toHaveCount(0);
   if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 860 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/welcome-${w}.png`, fullPage: true }); }
-  await page.getByRole('button', { name: 'Choose a feeling' }).click(); await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Choose a vibe' }).click(); await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Rustic loaf' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Rustic loaf' }).click(); await expect(page.locator('.knobs')).toBeVisible();
   await page.goBack(); await page.getByRole('button', { name: 'Back to my rustic loaf' }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf'); expect(e).toEqual([]);
 });
@@ -366,7 +366,7 @@ test('guide: opens over a recipe, its practice knob is real, and nothing underne
 test('guide: each way in leads somewhere', async ({ page }) => {
   const e = errors(page); await start(page, 'Rustic loaf'); const win = page.getByRole('dialog', { name: 'Guide' }), open = () => page.getByRole('button', { name: 'Guide', exact: true }).click();
   await open(); await win.getByRole('button', { name: 'Pick a food' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('dialog .card')).toHaveCount(38); await page.keyboard.press('Escape');
-  await open(); await win.getByRole('button', { name: 'Choose a feeling' }).click(); await expect(page.getByRole('button', { name: 'Chewy', exact: true })).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Choose a vibe' }).click(); await expect(page.getByRole('button', { name: 'Chewy', exact: true })).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('Escape');
   await open(); await win.getByRole('button', { name: 'Use my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape');
   await open(); await win.getByRole('button', { name: 'Surprise me' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('.knobs')).toBeVisible();
   await page.goto('./'); await page.getByRole('button', { name: 'Guide', exact: true }).click(); await expect(page.getByRole('heading', { name: 'A recipe that follows you' })).toBeInViewport(); await expect(win).toHaveCount(0); expect(e).toEqual([]);

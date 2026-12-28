@@ -23,7 +23,8 @@ const offline = (): Plugin => ({
 export default defineConfig({
   root: 'app',
   base: process.env['BASE'] ?? '/metarecipes/',
-  plugins: [solid(), offline()],
+  // While developing, reload the page on every change. Patching it in place can leave a button talking to an old copy of the window it opens.
+  plugins: [solid({ hot: false }), offline()],
   worker: { format: 'es' },
   build: { outDir: '../dist', emptyOutDir: true, target: 'es2022' },
 });

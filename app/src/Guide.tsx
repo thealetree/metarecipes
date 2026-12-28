@@ -23,7 +23,7 @@ const KNOW: [string, string][] = [
 
 const WAYS: { pic: string; name: string; text: string; act: (enter: () => void) => void }[] = [
   { pic: 'food', name: 'Pick a food', text: 'Start from one you know', act: () => { setMood(null); setPicking('open'); } },
-  { pic: 'feel', name: 'Choose a feeling', text: 'Chewy, crisp, quick', act: () => { setMood('Chewy'); setPicking('open'); } },
+  { pic: 'feel', name: 'Choose a vibe', text: 'Chewy, crisp, quick', act: () => { setMood('Chewy'); setPicking('open'); } },
   { pic: 'have', name: 'Use my pantry', text: 'Cook with what you have', act: () => setStocking(true) },
   { pic: 'play', name: 'Surprise me', text: 'Land somewhere new', act: enter => { S.surprise(); enter(); scrollTo(0, 0); } },
 ];
