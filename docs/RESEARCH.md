@@ -98,10 +98,10 @@ Percent of flour weight. An egg counts as 50 g without shell, baking powder as 4
 
 ## Typical recipes, from many cooks
 
-Each of the 38 foods starts from the middle of many published recipes instead of one source. 314 recipes from 26 sites were kept; every link is in [recipes.json](recipes.json).
+Each of the 38 foods starts from the middle of many published recipes instead of one source. 357 recipes from 33 sites were kept; every link is in [recipes.json](recipes.json).
 
 - **Method:** each ingredient was converted to grams, then to percent of all flour, counting the flour inside a starter. Recipes that were the wrong food, or far too wet or dry to be it, were left out. Starting amounts sit near the middle of what is left, adjusted by judgment so each one makes a coherent recipe.
 - **Spread:** `packs/bread/src/typical.ts` keeps the middle half of what cooks use. Tests check every food against it, with some leeway, when at least six recipes were read.
-- **Few recipes, so treat as first guesses:** roti (4), paratha (5), bannock (5), pretzels (2), sodaBread (3), croissants (1), sponge (5), doughnuts (5).
-- **Not read:** sites that refuse automated reading. Buttermilk and yogurt are modeled as milk plus acid.
+- **Fewest recipes:** every food now rests on at least six. Egg noodles, hand-pulled noodles, tortillas, soft pretzels, croissants and pan de cristal have about that few, so trust them least. Bannock and sponge cake each mix two traditions (bannock with Australian damper, génoise with chiffon).
+- **Not read:** sites that refuse automated reading or ask Claude not to read them. Five earlier recipes from two such sites were taken out. Buttermilk and yogurt are modeled as milk plus acid.
 - **Vessels and heat sources:** their heat storage, conduction and steam values are reasoned estimates, not measurements.
