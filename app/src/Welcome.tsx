@@ -14,7 +14,8 @@ export function Welcome(p: { enter: () => void; nav: JSX.Element }) {
   const now = () => { const i = Math.floor(at()) % foods.length, a = foods[i]!, b = foods[(i + 1) % foods.length]!, t = at() % 1; const s = t ? blend(bread, a.s, b.s, t * .5) : a.s; return { l: a.l, s: s.pick['form'] === a.s.pick['form'] ? s : a.s }; };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const t = setInterval(() => { if (!document.hidden) setAt(x => x + .5); }, 1700); onCleanup(() => clearInterval(t)); }
   return <><header><span class="brand">MetaBread</span>{p.nav}</header><main class="welcome"><div class="front">
-    <h1>One dough. Every&nbsp;bread.</h1>
+    <h1>MetaBread</h1>
+    <p class="motto">One dough. Every&nbsp;bread.</p>
     <p class="lead">Start with something you know, then turn it chewier, crisper or sweeter. The whole recipe follows.</p>
     <div class="morph"><Art state={now().s} feel={bread.measure(now().s)} look={now().l.look} label="" /><p aria-hidden="true">{cap(now().l.name)}</p></div>
     <Ways enter={p.enter} leave={() => {}} />
