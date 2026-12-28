@@ -1,7 +1,8 @@
 import { copy, type PlanStep, type State } from '../../../packages/engine/src/index.ts';
-import { a, composition, dough, dryMinutes, form, has, isBatter, parts, rubbed } from './dough.ts';
+import { a, dryMinutes, form, has, isBatter, parts, rubbed } from './dough.ts';
 import { FLOURS, INGREDIENTS } from './controls.ts';
 import { sizeOf, source, surface } from './heat.ts';
+import { loading, panfuls, rounds } from './room.ts';
 
 const b = (id: string) => `bread:${id}`;
 const SERVING_FLOUR = 75;
@@ -35,19 +36,12 @@ export function vesselWidth(s: State): number {
 /** Swapping the vessel keeps the dough: the same batch spreads thinner in a wider pan. */
 export function repan(before: State, after: State): State {
   const n = copy(after);
-  if (form(after) === 'slab' && form(before) === 'slab') n.amount[b('thick')] = a(before, 'thick') * (vesselWidth(before) / vesselWidth(after)) ** 2;
+  if (form(after) !== 'slab' || form(before) !== 'slab') return n;
+  // Dough that didn't all fit uses up the new space first, and only then gets thinner.
+  const by = (vesselWidth(before) / vesselWidth(after)) ** 2, extra = Math.max(1, panfuls(before) / loading(before).holds);
+  n.amount[b('thick')] = a(before, 'thick') * (by < 1 ? Math.min(1, by * extra) : by);
   return n;
 }
-export function batches(s: State): number {
-  const weight = composition(parts(s)).total * flourGrams(s) / 100;
-  if (has(s, 'fry')) return Math.ceil(weight / 300);
-  if (!dryMinutes(s)) return Math.ceil(weight / 900);
-  const w = vesselWidth(s), shape = form(s);
-  if (shape === 'loaf') return Math.max(1, Math.ceil(weight / 1800)); // two tins at a time
-  const room = shape === 'slab' ? w * w * .9 : Math.PI / 4 * w * w * .85 * (shape === 'case' ? 1.9 : 1);
-  return Math.max(1, Math.ceil(weight / 1.1 * (1 + 1.2 * dough(s).air) / (a(s, 'thick') / 10) / room - .05));
-}
-
 export function plan(s: State): PlanStep[] {
   const out: PlanStep[] = [], rub = rubbed(s), batter = isBatter(s), shape = form(s);
   const put = (id: string, minutes: number, wait: boolean, uses: string[] = [], sets: string[] = [], open = false) =>
@@ -77,12 +71,13 @@ export function plan(s: State): PlanStep[] {
   const warm = Math.max(dry && !has(s, 'fry') ? Math.max(src.warm, src.plate ? 0 : top.warm) : 0, has(s, 'boil') || has(s, 'steam') || has(s, 'fry') ? 12 : 0);
   const waits = out.filter(x => x.wait).slice(-1)[0]?.minutes ?? 0;
   put('heat', Math.max(0, warm - waits), true);
-  const n = batches(s);
   if (has(s, 'boil')) put('boil', a(s, 'boil') + 2, false, [], batter ? ['boil', 'thick'] : ['boil', 'bath']);
   if (has(s, 'steam')) put('steam', a(s, 'steam'), true, [], ['steam']);
   if (last.some(x => has(s, x))) put('top', 2, false, shape === 'slab' && !batter ? ['seeds'] : last);
-  if (dry) put('cook', dryMinutes(s) * n, !has(s, 'bake'), [], ['bake', 'griddle', 'fry', 'dark', ...(batter ? ['thick'] : [])]);
-  if (has(s, 'bake') && a(s, 'thick') > 14) put('cool', 10, true);
+  if (dry) put('cook', dryMinutes(s) * rounds(s), !has(s, 'bake'), [], ['bake', 'griddle', 'fry', 'dark', ...(batter ? ['thick'] : [])]);
+  // Thin things need no cooling, thick ones ten minutes, and it grows evenly in between.
+  const cool = Math.min(10, (a(s, 'thick') - 8) / 1.2);
+  if (has(s, 'bake') && cool > 0) put('cool', cool, true);
   if (out.at(-1)!.id === 'cook') out.at(-1)!.wait = has(s, 'bake');
   return out;
 }

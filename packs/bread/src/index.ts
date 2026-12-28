@@ -7,13 +7,15 @@ import { traits } from './traits.ts';
 
 export const bread: Pack = {
   id: 'bread', controls: CONTROLS, traits: TRAITS, shares: [FLOURS.map(f => `bread:${f}`)],
-  picks: { form: [...FORMS], source: Object.keys(SOURCES), surface: Object.keys(SURFACES), burner: [...Object.keys(SOURCES), 'none'], pot: Object.keys(SURFACES), size: Object.keys(SIZES) },
+  picks: { form: [...FORMS], source: Object.keys(SOURCES), surface: Object.keys(SURFACES), burner: [...Object.keys(SOURCES), 'none'], pot: Object.keys(SURFACES), size: Object.keys(SIZES), loads: Object.keys(LOADS) },
   measure: traits, minutes, limits, couple, problem, plan, grams, fromGrams, grow,
 };
 export * from './landmarks.ts';
 export { SIZES, SOURCES, SURFACES } from './heat.ts';
 export { FLOURS, INGREDIENTS, FORMS } from './controls.ts';
 export { repan, vesselWidth } from './plan.ts';
+export { canPair, lighter, loaded, loading, LOADS, panfuls, refit, room, type Offer, type Room } from './room.ts';
+import { LOADS } from './room.ts';
 export { hands } from './traits.ts';
 export * from './doors.ts';
 export { write, allergens, span } from './write.ts';

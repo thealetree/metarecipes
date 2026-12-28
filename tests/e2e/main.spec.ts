@@ -246,7 +246,24 @@ test('resting the mouse explains things, and dragging never does', async ({ page
   // Everything in the tools, rows and add lists has an explanation.
   await page.getByRole('button', { name: 'More knobs' }).click(); await page.getByRole('button', { name: '+ Add' }).click(); const missing: string[] = [];
   const look = async () => { const t = (await import('../../app/src/tips.ts')).TIPS; for (const id of await page.locator('[data-tip]').evaluateAll(n => n.map(x => x.getAttribute('data-tip')!))) if (!t[id]) missing.push(id); expect(await page.locator('.knob:not([data-tip]), .row:not([data-tip]):not(.steps .row), .tool:not([data-tip]), .shelf button:not([data-tip]), .chips button:not([data-tip])').count()).toBe(0); };
-  await look(); for (const name of [/^Cooking:/, /^Heat:/, /^Cooked in or on:/, /^Size:/, /^Shape:/]) { await page.getByRole('button', { name }).click(); await look(); }
+  await look(); for (const name of [/^Cooking:/, /^Heat:/, /^Cooked in or on:/, /^Size:/, /^Batches:/, /^Shape:/]) { await page.getByRole('button', { name }).click(); await look(); }
   await page.getByRole('button', { name: /^Cooking:/ }).click(); await page.getByRole('button', { name: 'Steamed', exact: true }).click(); await page.getByRole('button', { name: /^Pot:/ }).click(); await look();
   expect(missing).toEqual([]); expect(e).toEqual([]);
+});
+test('dough that outgrows its pan gets offers, and nothing jumps while turning', async ({ page }) => {
+  const e = errors(page); await page.setViewportSize({ width: 1280, height: 1000 }); await start(page, 'Focaccia'); await page.getByRole('button', { name: 'More knobs' }).click();
+  const k = page.getByRole('slider', { name: 'Thickness' }), offers = page.getByRole('group', { name: 'Pan and batches' }), total = async () => { const t = (await page.locator('.total').innerText()).split(',')[0]!; return (Number(/(\d+) h/.exec(t)?.[1] ?? 0)) * 60 + Number(/(\d+) min/.exec(t)?.[1] ?? 0); };
+  await k.scrollIntoViewIfNeeded(); const b = (await k.boundingBox())!, x = b.x + 46, y = b.y + 46; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 5, y); let last = await total();
+  for (let i = 1; i <= 24; i++) { await page.mouse.move(x - 5 - i * 2, y); await page.waitForTimeout(40); const t = await total(); expect(Math.abs(t - last)).toBeLessThan(8); last = t; await expect(offers).toHaveCount(0); }
+  await page.mouse.up(); await expect(offers).toBeVisible(); await expect(offers).toContainText('more than one metal cake pan holds'); await expect(page.locator('.total')).toContainText('if you bake it in batches');
+  await page.waitForTimeout(500); expect((await page.locator('.fits').boundingBox())!.height).toBeGreaterThan(80);
+  if (process.env['SHOTS']) for (const w of [1280, 360]) { await page.setViewportSize({ width: w, height: 900 }); await page.mouse.move(2, 2); await offers.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env['SHOTS']}/fit-${w}.png` }); }
+  // Batches: more time, and the choice shows in the tools. Undo brings the offers back.
+  const before = await total(); await offers.getByRole('button', { name: /batches/ }).click(); await expect(page.locator('.fits.open')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Batches: \d batches/ })).toBeVisible(); expect(await total()).toBeGreaterThan(before);
+  await page.getByRole('button', { name: 'Undo' }).click(); await expect(offers.first()).toBeVisible();
+  // A better pan: same dough, same time.
+  const rows = await page.locator('.line b').first().innerText(); await offers.getByRole('button').first().click(); await expect(page.locator('.fits.open')).toHaveCount(0); expect(await page.locator('.line b').first().innerText()).toBe(rows); expect(e).toEqual([]);
+});
+test('a recipe saved before batches existed still opens', async ({ page }) => {
+  await start(page, 'Butter cake'); await page.evaluate(() => { const k = 'metarecipes-current', x = JSON.parse(localStorage.getItem(k)!); delete x.state.pick.loads; localStorage.setItem(k, JSON.stringify(x)); }); await page.reload(); await expect(page.locator('h1')).toHaveText('Butter cake'); await expect(page.getByRole('button', { name: 'Batches: Two pans at once' })).toBeVisible();
 });

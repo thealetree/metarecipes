@@ -1,3 +1,4 @@
+import { loaded } from './room.ts';
 import { blank, settle, type Pack, type State } from '../../../packages/engine/src/index.ts';
 import { TYPICAL } from './typical.ts';
 
@@ -72,13 +73,13 @@ export const LANDMARKS: Landmark[] = [
   food('poundCake', 'pound cake', 'Cakes and doughnuts', 'dense, buttery, fine', K.cake, 240, { plainFlour: 100, sugar: 118, butter: 88, egg: 80, milk: 34, powder: 1.9, salt: 1.5, thick: 44, bake: 345, dark: 55 }, at('loaf', 'home', 'loafPan'), [45, 65]),
   food('doughnuts', 'doughnuts', 'Cakes and doughnuts', 'golden, plush, fried', ['airiness', 'sweetness', 'richness', 'crispness', 'browning', 'tenderness'], 360, { plainFlour: 100, milk: 44, water: 12, egg: 18, butter: 13, sugar: 14, yeast: 1.6, salt: 1.4, knead: 7, rise: 80, proof: 35, thick: 12, fry: 355, dark: 50 }, at('ring', 'gas', 'castIron'), [2.5, 4.5]),
 ];
-export const PICK = { form: 'round', source: 'home', surface: 'sheet', burner: 'gas', pot: 'pot', size: 'regular' };
+export const PICK = { form: 'round', source: 'home', surface: 'sheet', burner: 'gas', pot: 'pot', size: 'regular', loads: 'one' };
 
 export function build(pack: Pack, l: Landmark): State {
   const s = blank(pack, { ...PICK, ...l.pick });
   for (const [id, v] of Object.entries(l.amount)) { s.on[`bread:${id}`] = true; s.amount[`bread:${id}`] = v; }
   s.scale = { by: 'flour', value: l.flour };
-  const done = settle(pack, s).state;
+  const done = loaded(settle(pack, s).state);
   done.timeCeiling = Math.ceil(pack.minutes(done) / 15) * 15 + 30;
   return done;
 }

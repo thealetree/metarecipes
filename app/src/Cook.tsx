@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { accept, onStep, slipAmount, slipControl, undo, type Choice, type Id } from '../../packages/engine/src/index.ts';
-import { bread, write } from '../../packs/bread/src/index.ts';
+import { accept, onStep, slipAmount, slipControl, undo, type Choice, type Id, type State } from '../../packages/engine/src/index.ts';
+import { bread, room, write } from '../../packs/bread/src/index.ts';
 import { controlOf, cook, keepCooking } from './store.ts';
 import { amount, grams, list, nameOf } from './words.ts';
 import { Timeline } from './Timeline.tsx';
@@ -48,7 +48,8 @@ function Slip(p: { id: Id; planned: number; close(): void }) {
     if (c.kind === 'adjust') { const a = cook()!.now.amount, ch = bread.controls.filter(q => q.id !== id && c.state.on[q.id] && !(q.id in bread.grams(c.state)) && amount(q.id, a[q.id]!) !== amount(q.id, c.state.amount[q.id]!)).map(q => `${q.name.toLowerCase()} ${amount(q.id, c.state.amount[q.id]!)}`); bits.push(ch.length ? `Later steps change: ${list(ch)}.` : 'Later steps change slightly.'); }
     if (Math.abs(m) >= 1) bits.push(`${time(Math.abs(m))} ${m > 0 ? 'longer' : 'shorter'} overall.`); return bits.join(' '); };
   const time = (m: number) => `${Math.round(m)} min`;
-  const result = (c: Choice) => { if (c.beyond.length) return `This is far outside a normal recipe, so there’s no telling how it will turn out.`; const s = shifts(c); return s.length ? `${s[0]![0]!.toUpperCase()}${list(s).slice(1)}.` : c.bigger > 1.02 ? `Same food, ${Math.round((c.bigger - 1) * 100)}% bigger. Check it still fits your pan.` : 'It should turn out the same.'; };
+  const tight = (s: State) => { const r = room(s); return r?.kind === 'over' ? ` ${r.text} The baking step says what to do.` : ''; };
+  const result = (c: Choice) => { if (c.beyond.length) return `This is far outside a normal recipe, so there’s no telling how it will turn out.`; const s = shifts(c); return s.length ? `${s[0]![0]!.toUpperCase()}${list(s).slice(1)}.` : c.bigger > 1.02 ? `Same food, ${Math.round((c.bigger - 1) * 100)}% bigger.${tight(c.state)}` : 'It should turn out the same.'; };
   return <div class="slip">
     <div class="bar"><button class="link" onClick={p.close}>Cancel</button></div>
     <h1 class="ask">{weighed ? `How much ${nameOf(id).toLowerCase()} went in?` : controlOf(id).unit === '°F' ? 'How hot was it really?' : 'How long did it really take?'}</h1>

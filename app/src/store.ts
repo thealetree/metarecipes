@@ -1,6 +1,6 @@
 import { batch, createMemo, createSignal } from 'solid-js';
 import { along, applyFix, arrive, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, cookBy, doorway, LANDMARKS, nearest, repan, type Door, type Landmark, type Way } from '../../packs/bread/src/index.ts';
+import { bread, build, cookBy, doorway, LANDMARKS, lighter, loaded, nearest, refit, repan, type Door, type Landmark, type Way } from '../../packs/bread/src/index.ts';
 import { leap } from './motion.ts';
 import type { Ask, Reply } from './worker.ts';
 
@@ -12,6 +12,8 @@ const first = LANDMARKS.find(l => l.id === 'focaccia')!;
 function restore(): Saved {
   try {
     const x = JSON.parse(localStorage.getItem(KEEP)!) as Saved, all = bread.controls.map(c => c.id);
+    // Recipes saved before batches were a choice.
+    if (x.v === 1 && !x.state.pick['loads']) { x.state.pick['loads'] = 'one'; x.state = loaded(x.state); }
     if (x.v === 1 && all.every(id => typeof x.state.on[id] === 'boolean' && Number.isFinite(x.state.amount[id])) && Object.keys(bread.picks).every(k => bread.picks[k]!.includes(x.state.pick[k]!)) && Number.isFinite(x.state.timeCeiling)
       && x.knobs.every(k => bread.traits.some(t => t.id === k))) return { ...x, pin: x.pin && Number.isFinite(x.pin.value) && bread.traits.some(t => t.id === x.pin!.trait) ? x.pin : null };
   } catch { /* nothing saved, or it can't be read */ }
@@ -114,7 +116,7 @@ function through(door: Door, at: number, track: Track, slack: number) {
   const h = hold!;
   h.past.push({ base: h.base, track, door, at, slack });
   leap();
-  h.base = roomy(door.state); h.walls = new Map(); back = { state: h.past.at(-1)!.base, trait: h.trait, dir: door.dir };
+  h.base = roomy(refit(h.base, door.state)); h.walls = new Map(); back = { state: h.past.at(-1)!.base, trait: h.trait, dir: door.dir };
   batch(() => { setState(h.base); setAsked(null); tell(); });
   rebase(); ask(pathfinder, { kind: 'trace', version, trait: h.trait });
 }
@@ -212,11 +214,13 @@ function bring(id: Id, keep?: Id): Id[] {
   return now.map(x => (x === dull ? k : x));
 }
 export function flip(id: Id, on: boolean) { const r = toggle(bread, state(), id, on); go(r.state, r.notes, snap(), on ? bring(id) : knobs(), on ? [id] : []); }
-export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const r = settle(bread, k === 'surface' || k === 'size' || k === 'source' ? repan(state(), s) : s); go(r.state, r.notes); }
+export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const pan = ['surface', 'size', 'source'].includes(k), r = settle(bread, pan ? repan(state(), s) : s); go(pan || k === 'form' ? lighter(r.state) : r.state, r.notes); }
+/** Take up an offer about the pan or batches. */
+export const take = (s: State) => go(s);
 export function lock(id: Id) { const s = copy(state()); s.locks = s.locks.includes(id) ? s.locks.filter(x => x !== id) : [...s.locks, id]; setState(s); rebase(); }
 export function fix(f: Fix) { const r = applyFix(bread, state(), f); go(r.state, r.notes); }
 /** Cook it another way. An oven or a burner chosen here comes along. */
-export function cookIt(way: Way, heat?: Id) { const s = cookBy(bread, state(), way, heat); go(s, [], snap(), nearest(bread, s)[0]!.l === name().l ? knobs() : showing(s, null)); }
+export function cookIt(way: Way, heat?: Id) { const s = refit(state(), cookBy(bread, state(), way, heat)); go(s, [], snap(), nearest(bread, s)[0]!.l === name().l ? knobs() : showing(s, null)); }
 export function open(l: Landmark) { setBegun(true); const was = snap(); setPin(null); go(build(bread, l), [], was, l.knobs); setBefore(state()); }
 /** Back to the food as it first came. */
 export const reset = () => open(name().l);

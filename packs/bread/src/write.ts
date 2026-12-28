@@ -2,7 +2,8 @@ import type { Id, State } from '../../../packages/engine/src/index.ts';
 import { PANTRY } from '../../../packages/pantry/src/index.ts';
 import { a, dough, dryMinutes, form, has, isBatter, perishable, rubbed } from './dough.ts';
 import { source, surface } from './heat.ts';
-import { batches, grams, plan } from './plan.ts';
+import { grams, plan } from './plan.ts';
+import { loading, panfuls } from './room.ts';
 
 export type Step = { id: Id; title: string; text: string; cue: string; minutes: number; wait: boolean; uses: { id: Id; name: string; grams: number }[]; safety: string[] };
 
@@ -71,12 +72,17 @@ export function write(s: State): Step[] {
       case 'steam': title = 'Steam'; text = `Steam ${time}, with space between pieces.`; cue = 'Puffed and springy.'; break;
       case 'top': title = 'Finish the top'; text = `${uses.length ? `Add ${items}` : ''}${uses.length && shape === 'slab' && has(s, 'topOil') ? ', and drizzle over the saved oil' : uses.length ? '' : 'Drizzle over the saved oil and dimple the dough with your fingertips'}.`; cue = 'An even coat.'; break;
       case 'cook': {
-        const n = batches(s), each = dryMinutes(s), few = guess ? .7 : .9, more = guess ? 1.4 : 1.12;
+        const each = dryMinutes(s), few = guess ? .7 : .9, more = guess ? 1.4 : 1.12;
         const range = each < 6 ? span(each) : `${Math.max(1, Math.round(each * few))} to ${Math.round(each * more)} minutes`;
         title = has(s, 'bake') ? 'Bake' : has(s, 'fry') ? 'Fry' : 'Cook';
         text = has(s, 'bake') ? `${shape === 'case' ? 'Line with paper and baking beans for the first 13 minutes, then lift them out. ' : ''}Bake ${range} in all${src.even < .6 ? ', turning it around halfway' : ''}.`
           : has(s, 'fry') ? `Fry ${range} in all, turning once. Drain on a rack.` : `Cook ${range} in all, flipping halfway${batter ? ', once bubbles break on top' : ''}.`;
-        if (n > 1) text += ` Work in ${n} batches.`;
+        if (has(s, 'bake')) {
+          const { holds, turns, pair } = loading(s), n = panfuls(s), over = n > holds * 1.1;
+          if (over) text += ` This is more than ${holds > 1 ? 'that holds' : 'one pan holds'}, so use a bigger one or bake it in ${Math.ceil(n / 1.1)} batches.`;
+          else if (pair) text += ' Use two pans, and swap their places halfway.';
+          else if (turns > 1) text += ` Bake in ${turns} batches, and keep the waiting dough covered.`;
+        } else { const n = Math.ceil(panfuls(s) - .1); if (n > 1) text += ` Work in about ${n} batches.`; }
         cue = a(s, 'dark') > 70 ? 'Deep brown.' : a(s, 'dark') > 35 ? 'Golden brown.' : 'Pale gold.';
         if (has(s, 'bake') && th > 14) cue += ` ${has(s, 'egg') || has(s, 'butter') ? '190' : '200'}°F in the middle.`;
         if (guess) cue = `Go by look, not time. ${cue}`;

@@ -62,3 +62,11 @@
 - **Tooltips** appear when the mouse rests on something for 0.6 seconds, never mid-drag or on touch. Words live in `app/src/tips.ts`; a test fails if a control has none.
 - **Amounts in plain sight.** Every row has less, more and take-out buttons; the name still opens the slider and lock. The add list stays open.
 - **Yeast and starter** work alone or together, and where one is in, the other is offered. Changing either by hand re-times unlocked rises (weaker lift, longer wait) by the ratio to the power .7, so the result changes too. That exponent is judgment.
+
+## Dec 28, evening: pans and batches
+- **Batches are a choice, not a side effect.** They were recomputed at every knob movement, so baking time jumped by a whole batch mid-turn. Now `pick.loads` (all at once, two pans at once, or 2 to 6 batches) stays put while knobs turn.
+- **Offers.** When the dough and pan don't suit each other, a panel under the knobs offers a bigger or smaller pan, two pans at once, batches (with the extra time), or a smaller recipe. It waits until the knob is let go. Until someone picks, the recipe says it won't all fit, and what batches would add.
+- **Slack.** 10% too full still counts as fitting; it only offers fewer batches once 5% to spare, so it never flips back and forth.
+- **Two pans at once** needs a full-size oven and light pans. Stones, lidded pots and small ovens take one. Cakes that used to start in "2 batches" now start in two tins. A 9-inch loaf tin is taken to hold a kilogram. These capacities are estimates.
+- **Pancakes, flatbreads and frying** go round by round, so their time grows evenly with the amount.
+- **Cooling** grows evenly with thickness instead of switching on at 14 mm.

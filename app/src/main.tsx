@@ -3,10 +3,11 @@ import './style.css';
 import { createEffect, createMemo, createSignal, For, Index, Show, type JSX } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { Id } from '../../packages/engine/src/index.ts';
-import { bread, hands, LANDMARKS, typical, write } from '../../packs/bread/src/index.ts';
+import { bread, hands, LANDMARKS, typical, write, room } from '../../packs/bread/src/index.ts';
 import { Art } from './Art.tsx';
 import { Beyond } from './Beyond.tsx';
 import { Tip } from './Tip.tsx';
+import { Fit } from './Fit.tsx';
 import { Cook } from './Cook.tsx';
 import { FOOD, Row, setOpenRow, Ghost } from './Row.tsx';
 import { Knob } from './Knob.tsx';
@@ -32,7 +33,7 @@ function Knobs() {
     <Show when={more()}><div class="knobs extra"><For each={rest()}>{one}</For>
       <Knob name="Time available" tip="time" value={S.toTime(S.state().timeCeiling)} was={S.toTime(S.before().timeCeiling)} on={S.turned() === 'time'} asked={S.turned() === 'time' ? S.asked() : null} show={v => brief(S.fromTime(v))} read={s => S.toTime(minutesFrom(s))} grab={S.grabTime} pull={S.pullTime} release={S.releaseTime} />
     </div></Show>
-    <Status />
+    <Status /><Fit />
     <div class="links"><button class="link" data-tip="undo" disabled={!S.canUndo()} onClick={S.undo}>Undo</button><Show when={S.canRedo()}><button class="link" data-tip="redo" onClick={S.redo}>Redo</button></Show><Show when={S.canUndo()}><button class="link" data-tip="reset" onClick={S.reset}>Reset</button></Show>
       <button class="link" data-tip="more" aria-expanded={more()} onClick={() => setMore(!more())}>{more() ? 'Fewer knobs' : 'More knobs'}</button><button class="link" data-tip="surprise" onClick={S.surprise}>Surprise me</button></div>
   </section>;
@@ -74,11 +75,13 @@ function Recipe() {
   const live = createMemo(() => (S.problem() ? [] : write(S.state()))), all = () => openSteps().size >= steps().length;
   const clock = () => new Date(Date.now() + S.minutes() * 6e4), days = () => { const a = new Date(), b = clock(); return Math.round((+new Date(b.getFullYear(), b.getMonth(), b.getDate()) - +new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); };
   const bold = (s: string): JSX.Element => s.split(/(\d[\d,.]*(?: to \d+)? ?(?:g|mm|minutes?|hours?|seconds|°F)\b|\d+°F)/).map((x, i) => (i % 2 ? <b>{x.replace(' ', '\u00a0')}</b> : x));
+  // The time above is for one go, so say what batches would add while that is still undecided.
+  const extra = createMemo(() => { const r = S.problem() ? null : room(calm()), b = r?.kind === 'over' ? r.offers.find(o => o.id === 'batches') : null; return b ? Math.max(0, bread.minutes(b.state) - bread.minutes(calm())) : 0; });
   const flip = (i: number) => { const n = new Set(openSteps()); n.has(i) ? n.delete(i) : n.add(i); setOpenSteps(n); };
   return <section class="recipe" aria-label="Recipe"><div class="head"><h2>Recipe</h2><Show when={!S.problem()}><button class="link" onClick={() => setOpenSteps(all() ? new Set([0]) : new Set(steps().map((_, i) => i)))}>{all() ? 'Close steps' : 'Open all steps'}</button></Show></div>
     <Show when={!S.problem()} fallback={<p class="soft">There’s no recipe until that’s fixed: {S.problem()!.text}</p>}>
       <p class="when">Start now, eat {days() === 1 ? 'tomorrow at ' : days() > 1 ? `${clock().toLocaleDateString([], { weekday: 'long' })} at ` : 'at '}{clock().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
-      <p class="soft total">{time(S.minutes())}, about {time(hands(S.state()))} hands-on</p>
+      <p class="soft total">{time(S.minutes())}, about {time(hands(S.state()))} hands-on{extra() ? `, plus ${time(extra())} if you bake it in batches` : ''}</p>
       <Timeline steps={live()} edit />
       <ol class="rows steps"><Index each={steps()}>{(s, i) => <li><button class="row" aria-expanded={openSteps().has(i)} onClick={() => flip(i)}><span class="n">{i + 1}</span><span classList={{ strong: openSteps().has(i) }}>{s().title}</span><span class="soft">{s().minutes >= .5 ? time(s().minutes) : ''}</span></button>
         <Show when={openSteps().has(i)}><div class="say"><p>{bold(s().text)}</p><p class="soft">{s().cue}</p><For each={s().safety}>{x => <p class="care">{x}</p>}</For></div></Show></li>}</Index></ol>
