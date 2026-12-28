@@ -365,10 +365,10 @@ test('guide: opens over a recipe, its practice knob is real, and nothing underne
 });
 test('guide: each way in leads somewhere', async ({ page }) => {
   const e = errors(page); await start(page, 'Rustic loaf'); const win = page.getByRole('dialog', { name: 'Guide' }), open = () => page.getByRole('button', { name: 'Guide', exact: true }).click();
-  await open(); await win.getByRole('button', { name: 'Choose a food' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('dialog .card')).toHaveCount(38); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Pick a food' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('dialog .card')).toHaveCount(38); await page.keyboard.press('Escape');
   await open(); await win.getByRole('button', { name: 'Choose a feeling' }).click(); await expect(page.getByRole('button', { name: 'Chewy', exact: true })).toHaveAttribute('aria-pressed', 'true'); await page.keyboard.press('Escape');
-  await open(); await win.getByRole('button', { name: 'Set up my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape');
-  await open(); await win.getByRole('button', { name: 'Take me somewhere' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('.knobs')).toBeVisible();
+  await open(); await win.getByRole('button', { name: 'Use my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape');
+  await open(); await win.getByRole('button', { name: 'Surprise me' }).click(); await expect(win).toHaveCount(0); await expect(page.locator('.knobs')).toBeVisible();
   await page.goto('./'); await page.getByRole('button', { name: 'Guide', exact: true }).click(); await expect(page.getByRole('heading', { name: 'A recipe that follows you' })).toBeInViewport(); await expect(win).toHaveCount(0); expect(e).toEqual([]);
 });
 for (const [width, scheme] of [[360, 'light'], [1280, 'light'], [360, 'dark']] as const) test(`guide fits, ${scheme} at ${width}`, async ({ page }) => {
@@ -455,4 +455,11 @@ test('the oven is asked for during the wait before it is needed', async ({ page 
 test('a domed bread oven can be chosen, and the steps fit it', async ({ page }) => {
   await start(page, 'Rustic loaf'); await page.getByRole('button', { name: /^Cooked in or on/ }).click(); await page.getByRole('button', { name: 'Bread oven', exact: true }).click(); await expect(page.locator('h1')).toHaveText('Rustic loaf');
   await page.getByRole('button', { name: 'Open all steps' }).click(); await expect(page.locator('.steps')).toContainText('Set the dough on the hot base of the bread oven'); if (process.env['SHOTS']) await page.locator('main').screenshot({ path: `${process.env['SHOTS']}/bread-oven.png` });
+});
+for (const [w, across] of [[360, 2], [1280, 4]] as const) test(`the welcome page gives all four ways in the same weight at ${w}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: 800 }); await page.goto('./'); const tiles = page.locator('.welcome .ways button'); await expect(tiles).toHaveCount(4); await expect(page.locator('.ways')).toHaveCount(1);
+  const at = await Promise.all([0, 1, 2, 3].map(async i => (await tiles.nth(i).boundingBox())!)); if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/ways-${w}.png` });
+  for (const b of at) { expect(b.width).toBeCloseTo(at[0]!.width, 0); expect(b.height).toBeCloseTo(at[0]!.height, 0); expect(b.y + b.height).toBeLessThanOrEqual(800); }
+  expect(new Set(at.map(b => Math.round(b.x))).size).toBe(across);
+  await tiles.filter({ hasText: 'Use my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape'); await tiles.filter({ hasText: 'Surprise me' }).click(); await expect(page.locator('.knobs')).toBeVisible();
 });

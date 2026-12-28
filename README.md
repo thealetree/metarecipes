@@ -4,7 +4,7 @@ A recipe that follows you. Say how you want something to turn out, and the ingre
 
 **MetaBread** is the first part. It treats every flour food as one continuous space, from noodles to loaves to cake, with 38 familiar foods as places to start.
 
-![The welcome page](docs/screens/guide-1280.png)
+![The welcome page](docs/screens/welcome-1280.png)
 
 ## What it does
 - **Turn a knob** such as chewiness or crispness, and the whole recipe follows. Turn far enough and it becomes another food.

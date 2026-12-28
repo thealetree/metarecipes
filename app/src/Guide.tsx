@@ -21,17 +21,23 @@ const KNOW: [string, string][] = [
   ['How much to trust it', 'Starting points come from the middle of many published recipes. The knob scores are estimates, and no one has baked every mix. Trust your eyes over the clock.'],
 ];
 
+const WAYS: { pic: string; name: string; text: string; act: (enter: () => void) => void }[] = [
+  { pic: 'food', name: 'Pick a food', text: 'Start from one you know', act: () => { setMood(null); setPicking('open'); } },
+  { pic: 'feel', name: 'Choose a feeling', text: 'Chewy, crisp, quick', act: () => { setMood('Chewy'); setPicking('open'); } },
+  { pic: 'have', name: 'Use my pantry', text: 'Cook with what you have', act: () => setStocking(true) },
+  { pic: 'play', name: 'Surprise me', text: 'Land somewhere new', act: enter => { S.surprise(); enter(); scrollTo(0, 0); } },
+];
+/** Four ways in, all the same size, because none is the right one for everybody. */
+export function Ways(p: { enter: () => void; leave: () => void; busy?: boolean | undefined }) {
+  return <ul class="ways"><For each={WAYS}>{w => <li><button disabled={p.busy} onClick={() => { p.leave(); w.act(p.enter); }}><svg viewBox="0 0 96 72" aria-hidden="true">{PIC[w.pic]!()}</svg><b>{w.name}</b><span>{w.text}</span></button></li>}</For></ul>;
+}
+
 /** The idea, one knob to try, four ways in, and answers. The same on the welcome page and in the window. */
-export function How(p: { enter: () => void; leave: () => void; /** Partway through cooking there is a recipe to protect, so nothing here starts another. */ busy?: boolean }) {
-  const Way = (q: { pic: string; name: string; text: string; go: string; act: () => void }) => <li><svg viewBox="0 0 96 72" aria-hidden="true">{PIC[q.pic]!()}</svg><h3>{q.name}</h3><p>{q.text}</p><Show when={!p.busy}><button class="outline" onClick={() => { p.leave(); q.act(); }}>{q.go}</button></Show></li>;
+export function How(p: { enter: () => void; leave: () => void; /** Partway through cooking there is a recipe to protect, so nothing here starts another. */ busy?: boolean; /** The welcome page already offers the four ways at its top. */ front?: boolean }) {
   return <div class="how">
     <section aria-label="The idea"><h2>A recipe that follows you</h2><p class="lead">Most recipes are fixed. This one is alive. Say how you want it to turn out, and the ingredients, times and steps change to match.</p></section>
     <section aria-label="Try it"><h2>Try a knob</h2><Try /></section>
-    <section aria-label="Ways to use it"><h2>Four ways to use it</h2><ul class="ways">
-      <Way pic="food" name="I know what I want to make" text="Start from a food you know, then make it yours." go="Choose a food" act={() => { setMood(null); setPicking('open'); }} />
-      <Way pic="feel" name="I know how it should feel" text="Start from chewy, crisp, or ready in under an hour." go="Choose a feeling" act={() => { setMood('Chewy'); setPicking('open'); }} />
-      <Way pic="have" name="I want to use what I have" text="Mark what’s in your kitchen, and recipes keep to it." go="Set up my pantry" act={() => setStocking(true)} />
-      <Way pic="play" name="I want to experiment" text="Land somewhere new, or blend any two foods from under the picture." go="Take me somewhere" act={() => { S.surprise(); p.enter(); scrollTo(0, 0); }} /></ul></section>
+    <Show when={!p.front}><section aria-label="Ways to use it"><h2>Four ways to use it</h2><Ways enter={p.enter} leave={p.leave} busy={p.busy} /></section></Show>
     <section aria-label="Good to know"><h2>Good to know</h2><div class="know"><For each={KNOW}>{([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>}</For></div></section>
   </div>;
 }
