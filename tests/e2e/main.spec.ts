@@ -194,6 +194,20 @@ test('oven, vessel and size are in plain sight, and change the recipe', async ({
   const box = async (n: string) => (await page.locator(`section[aria-label="${n}"]`).boundingBox())!; const a = await box('What’s in it'), b = await box('Heat and tools'), c = await box('Recipe');
   expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1); expect(b.y + b.height).toBeLessThanOrEqual(c.y + 1); await expect(page.locator('body')).not.toContainText('Contains wheat');
 });
+for (const [width, height] of [[360, 780], [1280, 900]] as const) test(`choices open right under the tile that was tapped at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page); const tools = page.locator('.tools'), shelf = tools.locator('.shelf'), tiles = tools.locator('.tool[aria-expanded]'), n = await tiles.count(); expect(n).toBeGreaterThan(4);
+  // Every tile, each opened while the one before is still open, starting with it at the bottom edge of the screen.
+  for (let i = 0; i < n; i++) {
+    const tile = tiles.nth(i); await tile.evaluate(x => scrollBy({ top: x.getBoundingClientRect().bottom - innerHeight + 4, behavior: 'instant' })); await tile.click(); await expect(shelf).toHaveCount(1); await page.waitForTimeout(350);
+    const t = (await tile.boundingBox())!, s = (await shelf.boundingBox())!, what = await tile.innerText();
+    expect(t.y, what).toBeGreaterThanOrEqual(0); expect(s.y - t.y - t.height, what).toBeGreaterThanOrEqual(0); expect(s.y - t.y - t.height, what).toBeLessThan(45); expect(Math.min(s.y + s.height, height) - s.y, what).toBeGreaterThan(Math.min(s.height, 300) - 1);
+    // Nothing leaves a hole beside the tile.
+    const row = await tools.locator('.tool').evaluateAll((all, y) => all.filter(x => Math.abs(x.getBoundingClientRect().top - y) < 2).length, t.y); if (width === 360) expect(row, what).toBe(i === n - 1 && await tools.locator('.tool').count() % 2 && i % 2 === 0 ? 1 : 2);
+    if (process.env['SHOTS'] && /Cooked in or on/.test(what)) await page.screenshot({ path: `${process.env['SHOTS']}/tools-${width}.png` });
+  }
+  // Picking the last of a long list comes back up to the tile that shows it.
+  const vessel = page.getByRole('button', { name: /^Cooked in or on:/ }); await vessel.click(); const last = shelf.locator('button').last(), name = (await last.innerText()).trim(); await last.click(); await expect(shelf).toHaveCount(0); await expect(vessel).toContainText(name); await expect(vessel).toBeInViewport({ ratio: 1 });
+});
 for (const width of [360, 1280]) test(`timeline parts lift and explain themselves at ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); await start(page); const seg = page.locator('.seg'), n = await seg.count(); await seg.first().scrollIntoViewIfNeeded();
   for (let i = 0; i < n; i++) { await seg.nth(i).hover(); await expect(page.locator('.seg.up')).toHaveCount(1); await page.waitForTimeout(260); const t = (await page.locator('.tip').boundingBox())!; expect(t.x).toBeGreaterThanOrEqual(0); expect(t.x + t.width).toBeLessThanOrEqual(width);

@@ -48,6 +48,17 @@ const LOAD: Option[] = ['one', 'pair', '2', '3', '4', '5', '6'].map(k => [k, LOA
 /** Everything that isn't food: the heat, what it's cooked in or on, and the kitchen itself. */
 export function Tools() {
   const [open, setOpen] = createSignal<string | null>(null), pick = (k: string) => S.state().pick[k]!, on = (x: string) => S.state().on[`bread:${x}`] === true;
+  const glideBy = (top: number) => scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  /** Open the choices under a tile, or close them. The tile stays put under the finger, even when choices above it close, and the page moves up if its own would be out of sight. */
+  const flip = (k: string, tile: HTMLElement) => {
+    const was = tile.getBoundingClientRect().top; setOpen(open() === k ? null : k);
+    const moved = tile.getBoundingClientRect().top - was; if (Math.abs(moved) > 1) scrollBy({ top: moved, behavior: 'instant' });
+    if (open() !== k) return;
+    const end = innerHeight - (document.querySelector('.timers')?.clientHeight ?? 0) - 12, by = Math.min(tile.nextElementSibling!.getBoundingClientRect().bottom - end, tile.getBoundingClientRect().top - 12);
+    if (by > 0) glideBy(by);
+  };
+  /** Once something is picked, come back up to the tile that now shows it, if a long list had pushed it out of sight. */
+  const chose = (choice: HTMLElement, act: () => void) => { const tile = choice.closest('.shelf')!.previousElementSibling!; act(); setOpen(null); const top = tile.isConnected ? tile.getBoundingClientRect().top - 12 : 0; if (top < 0) glideBy(top); };
   const wet = () => on('boil') || on('steam') || on('fry'), dry = () => on('bake') || on('griddle');
   const inches = () => `${say().inches(Math.round(vesselWidth(S.state()) / 2.54))} of room`;
   // Two pans that no longer fit side by side go in one after the other.
@@ -57,11 +68,11 @@ export function Tools() {
   // Only looked at once a knob is let go, so it never flickers.
   const lid = createMemo<Crusty | null>(old => { if (S.dragging()) return old; const own = stock(), c = crusty(S.state(), ['dutchOven', 'breadOven', 'cloche'].find(x => own?.has(`pan:${x}`))); return c && fits(c.state, S.state()) ? c : null; }, null);
   const Tile = (p: { k: string; name: string; options: Option[]; note?: string; now?: Id; choose?: (v: Id) => void }) => { const cur = () => p.now ?? pick(p.k); return <>
-    <button class="tool" data-tip={`tile:${p.k}`} aria-expanded={open() === p.k} aria-label={`${p.name}: ${p.options.find(o => o[0] === cur())?.[1]}`} onClick={() => setOpen(open() === p.k ? null : p.k)}><Icon id={p.k === 'form' && pick('form') === 'sheet' ? 'sheet_' : cur()} /><span class="soft">{p.name}</span><b>{p.options.find(o => o[0] === cur())?.[1]}</b><Show when={p.note}><span class="soft">{p.note}</span></Show></button>
-    <Show when={open() === p.k}><div class="shelf" role="group" aria-label={p.name}><div><For each={p.options}>{([v, n]) => <button data-tip={`${p.k === 'burner' ? 'source' : p.k === 'pot' ? 'surface' : p.k}:${v}`} aria-pressed={cur() === v} classList={{ lack: strict() && KIND[p.k] !== undefined && v !== 'none' && v !== 'bare' && !stock().has(`${KIND[p.k]}:${v}`) }} onClick={() => { (p.choose ?? (x => S.pick(p.k, x)))(v); setOpen(null); }}><Icon id={p.k === 'form' && v === 'sheet' ? 'sheet_' : v} />{n}</button>}</For></div></div></Show></>; };
+    <button class="tool" data-tip={`tile:${p.k}`} aria-expanded={open() === p.k} aria-label={`${p.name}: ${p.options.find(o => o[0] === cur())?.[1]}`} onClick={e => flip(p.k, e.currentTarget)}><Icon id={p.k === 'form' && pick('form') === 'sheet' ? 'sheet_' : cur()} /><span class="soft">{p.name}</span><b>{p.options.find(o => o[0] === cur())?.[1]}</b><Show when={p.note}><span class="soft">{p.note}</span></Show></button>
+    <Show when={open() === p.k}><div class="shelf" role="group" aria-label={p.name}><div><For each={p.options}>{([v, n]) => <button data-tip={`${p.k === 'burner' ? 'source' : p.k === 'pot' ? 'surface' : p.k}:${v}`} aria-pressed={cur() === v} classList={{ lack: strict() && KIND[p.k] !== undefined && v !== 'none' && v !== 'bare' && !stock().has(`${KIND[p.k]}:${v}`) }} onClick={e => chose(e.currentTarget, () => (p.choose ?? (x => S.pick(p.k, x)))(v))}><Icon id={p.k === 'form' && v === 'sheet' ? 'sheet_' : v} />{n}</button>}</For></div></div></Show></>; };
   return <section aria-label="Heat and tools"><div class="head"><h2>Heat and tools</h2></div><div class="tools">
-    <button class="tool" data-tip="tile:way" aria-expanded={open() === 'way'} aria-label={`Cooking: ${wayOf(S.state()) ? WAYS[wayOf(S.state())!] : 'none'}`} onClick={() => setOpen(open() === 'way' ? null : 'way')}><Icon id={WAY[wayOf(S.state()) ?? 'bake']} /><span class="soft">Cooking</span><b>{wayOf(S.state()) ? WAYS[wayOf(S.state())!] : 'Not cooked yet'}</b></button>
-    <Show when={open() === 'way'}><div class="shelf" role="group" aria-label="Cooking"><div><For each={Object.entries(WAYS) as [Way, string][]}>{([w, n]) => <button data-tip={`way:${w}`} aria-pressed={wayOf(S.state()) === w} onClick={() => { if (wayOf(S.state()) !== w) S.cookIt(w); setOpen(null); }}><Icon id={WAY[w]} />{n}</button>}</For></div></div></Show>
+    <button class="tool" data-tip="tile:way" aria-expanded={open() === 'way'} aria-label={`Cooking: ${wayOf(S.state()) ? WAYS[wayOf(S.state())!] : 'none'}`} onClick={e => flip('way', e.currentTarget)}><Icon id={WAY[wayOf(S.state()) ?? 'bake']} /><span class="soft">Cooking</span><b>{wayOf(S.state()) ? WAYS[wayOf(S.state())!] : 'Not cooked yet'}</b></button>
+    <Show when={open() === 'way'}><div class="shelf" role="group" aria-label="Cooking"><div><For each={Object.entries(WAYS) as [Way, string][]}>{([w, n]) => <button data-tip={`way:${w}`} aria-pressed={wayOf(S.state()) === w} onClick={e => chose(e.currentTarget, () => { if (wayOf(S.state()) !== w) S.cookIt(w); })}><Icon id={WAY[w]} />{n}</button>}</For></div></div></Show>
     <Show when={dry()}><Tile k="source" name="Heat" options={named(SOURCES)} /><Show when={!src[pick('source')]?.plate}><Tile k="surface" name="Cooked in or on" options={named(SURFACES, k => !sur[k]!.steamer)} /><Tile k="size" name="Size" options={named(SIZES)} note={inches()} /></Show><Show when={on('bake')}><Tile k="loads" name="Batches" now={load()} options={LOAD.filter(([k]) => k !== 'pair' || canPair(S.state()))} /></Show></Show>
     <Show when={wet()}><Tile k="burner" name="Heat under the pot" options={named(SOURCES, k => !src[k]!.plate)} choose={flame} /><Tile k="pot" name="Pot" options={named(SURFACES, k => sur[k]!.deep || !!sur[k]!.steamer && on('steam'))} /></Show>
     <Tile k="form" name="Shape" options={Object.entries(FORM)} />
