@@ -22,3 +22,5 @@ export { hands } from './traits.ts';
 export * from './doors.ts';
 export { write, allergens, span } from './write.ts';
 export * from './stock.ts';
+export * from './say.ts';
+export { flourGrams } from './plan.ts';

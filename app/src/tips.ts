@@ -21,6 +21,8 @@ export const TIPS: Record<string, string> = {
   effort: 'How much hands-on work it takes.',
   time: 'The longest you’re willing to wait, start to finish. Turn it down for a quicker recipe.',
 
+  timer: 'It keeps counting while you do other things here. Leave this page open to hear it.',
+  units: 'Show weights in grams, ounces or cups, and heat in °F or °C.', servings: 'About 75 g of flour each.', flourAll: 'All the flour in it, counting what’s in the starter.', fill: 'Make just enough to fill the pan.', eatat: 'Pick when you want to eat, and see when to start.',
   guide: 'What this is, and a few ways to use it.',
   pantry: 'Mark what you have at home, and recipes can keep to it.',
   swap: 'Make it with what’s in your pantry, as close to the same as it gets.',

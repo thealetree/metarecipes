@@ -301,6 +301,9 @@ export function releaseTime() {
   rebase();
 }
 
+/** Shorten the recipe to fit the time there is, as near as it gets. */
+export function fitTime(mins: number) { grabTime(); pullTime(toTime(mins)); releaseTime(); }
+
 /* ---------- the name line ---------- */
 const WORDS: Record<Id, [string, string]> = { stretchiness: ['stretchier', 'less stretchy'], chewiness: ['chewier', 'softer'], airiness: ['airier', 'denser'], tenderness: ['more tender', 'firmer'], moistness: ['moister', 'drier'], flakiness: ['flakier', 'less flaky'],
   silkiness: ['silkier', 'rougher'], thickness: ['thicker', 'thinner'], crispness: ['crisper', 'less crisp'], browning: ['darker', 'paler'], tanginess: ['tangier', 'milder'], sweetness: ['sweeter', 'less sweet'], richness: ['richer', 'leaner'], earthiness: ['earthier', 'plainer'], smokiness: ['smokier', 'less smoky'] };

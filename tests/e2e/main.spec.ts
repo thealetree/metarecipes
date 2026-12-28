@@ -377,3 +377,28 @@ for (const [width, scheme] of [[360, 'light'], [1280, 'light'], [360, 'dark']] a
   await start(page, 'Rustic loaf'); await page.getByRole('button', { name: 'Guide', exact: true }).click(); expect(await wide()).toEqual([]); await shot('guide');
   const dial = page.getByRole('dialog', { name: 'Guide' }).getByRole('slider'); await dial.focus(); await page.keyboard.press('End'); await page.locator('dialog .try').scrollIntoViewIfNeeded(); await page.waitForTimeout(900); expect(await wide()).toEqual([]); await shot('tried');
 });
+
+test('size and units: scale by servings, flour or the pan, and read it in cups or Celsius', async ({ page }) => {
+  const e = errors(page); await start(page); await page.waitForTimeout(500); const size = page.locator('.size'), water = await amountOf(page, 'Water');
+  await size.getByRole('button', { name: 'Double it' }).click(); await expect.poll(async () => parseInt(await amountOf(page, 'Water'))).toBeGreaterThan(parseInt(water) * 1.95);
+  await size.getByRole('button', { name: 'Halve it' }).click(); await expect.poll(() => amountOf(page, 'Water')).toBe(water);
+  await size.getByRole('button', { name: 'More servings' }).click(); await expect.poll(async () => parseInt(await amountOf(page, 'Water'))).toBeGreaterThan(parseInt(water) + 20); await size.getByRole('button', { name: 'More flour in all' }).click();
+  await size.getByRole('button', { name: 'Units' }).click(); await size.getByRole('button', { name: 'Cups' }).click(); await size.getByRole('button', { name: 'Celsius' }).click();
+  await expect.poll(() => amountOf(page, 'Water')).toMatch(/cup/); await page.getByRole('button', { name: 'Open all steps' }).click(); await expect(page.locator('.steps')).toContainText('°C'); await expect(page.locator('.steps')).not.toContainText('°F'); await expect(page.locator('.steps')).not.toContainText(/\d g\b/);
+  await page.reload(); await expect.poll(() => amountOf(page, 'Water')).toMatch(/cup/);
+  await start(page, 'Challah'); await expect(page.getByText('Besides flour, it contains')).toContainText('egg'); await expect(page.getByText('Besides flour, it contains')).not.toContainText('wheat'); expect(e).toEqual([]);
+});
+test('eating at a set time says when to start, and can shorten the recipe', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 15, 12, 0)); const e = errors(page); await start(page); await page.getByRole('button', { name: 'Plan for a time' }).click(); const at = page.getByLabel('Eat at');
+  await at.fill('2027-01-15T18:00'); await expect(page.locator('.when')).toContainText(/To eat at 6:00.PM, start at/); await expect(page.locator('.steps .at').first()).toBeVisible();
+  await at.fill('2027-01-15T13:30'); await expect(page.locator('.when')).toContainText('It can’t be ready'); await page.getByRole('button', { name: 'Make it quicker' }).click(); await expect(page.locator('.when, .eat').filter({ hasText: /start at|as quick as/ }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Clear' }).click(); await expect(page.locator('.when')).toContainText('Start now, eat at'); expect(e).toEqual([]);
+});
+test('timers keep counting across steps and visits, and say when they are done', async ({ page }) => {
+  await page.clock.install(); const e = errors(page); await start(page); await page.getByRole('button', { name: 'Start cooking' }).click();
+  const go = page.getByRole('button', { name: /^Start a .* timer$/ }); for (let i = 0; i < 8 && !await go.count(); i++) await page.locator('.next .solid').click();
+  await go.click(); const t = page.getByRole('region', { name: 'Timers' }); await expect(t.getByRole('timer')).toHaveText(/\d:\d\d/); const before = await t.getByRole('timer').innerText();
+  await page.clock.runFor(60000); await expect(t.getByRole('timer')).not.toHaveText(before); await t.getByRole('button', { name: /^Pause/ }).click(); const held = await t.getByRole('timer').innerText(); await page.clock.runFor(60000); await expect(t.getByRole('timer')).toHaveText(held);
+  await t.getByRole('button', { name: /^Resume/ }).click(); await page.locator('.next .solid').click(); await page.reload(); await expect(t.getByRole('timer')).toBeVisible();
+  await page.clock.fastForward(4 * 36e5); await page.clock.runFor(1000); await expect(t.getByRole('timer')).toHaveText('Time’s up'); await expect(t.getByRole('alert')).toContainText('Time’s up'); await t.getByRole('button', { name: /^Clear/ }).click(); await expect(t).toHaveCount(0); expect(e).toEqual([]);
+});

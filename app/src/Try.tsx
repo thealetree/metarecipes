@@ -4,7 +4,7 @@ import { bread, build, doorway, LANDMARKS, nearest, WAYS, wayOf } from '../../pa
 import { Art } from './Art.tsx';
 import { Knob } from './Knob.tsx';
 import { settled } from './motion.ts';
-import { amount, cap, grams, time } from './words.ts';
+import { amount, cap, time, weight } from './words.ts';
 
 const KEY = 'crispness';
 /** Worked out once: plain noodles, and what the same dough becomes past their limit. */
@@ -27,7 +27,7 @@ export function Try() {
   const say = () => (!used() ? 'Turn it up and watch the dough change.' : crisp() ? 'Baked, not boiled. Turn it back down and they’re noodles again.' : (asked() ?? 0) > 8 ? 'Boiled noodles can’t get crisp. Keep turning.' : 'Back to the same noodles, to the gram.'), calm = settled(say, 120);
   const way = () => { const w = wayOf(state()); return w ? WAYS[w] : ''; };
   const facts = (): [string, string, string][] => { const a = state(), g = bread.grams(a), g0 = bread.grams(noodles); return [
-    ['Cooking', way(), WAYS[wayOf(noodles)!].toLowerCase()], ['Egg', grams(g['bread:egg']!), grams(g0['bread:egg']!)],
+    ['Cooking', way(), WAYS[wayOf(noodles)!].toLowerCase()], ['Egg', weight(g['bread:egg']!, 'bread:egg'), weight(g0['bread:egg']!, 'bread:egg')],
     ['Rolled to', amount('bread:thick', a.amount['bread:thick']!), amount('bread:thick', noodles.amount['bread:thick']!)], ['Start to finish', time(bread.minutes(a)), time(bread.minutes(noodles))]]; };
   return <div class="try"><div class="see"><Art state={state()} feel={feel()} look={food().look} label={food().name} /><p class="what" aria-live="polite">{cap(food().name)}</p></div>
     <div class="do"><Knob name="Crispness" tip={KEY} value={feel()[KEY]!} was={bread.measure(noodles)[KEY]!} on={on()} asked={null} grab={() => { setOn(true); setUsed(true); }} pull={pull} release={() => { setOn(false); }} />

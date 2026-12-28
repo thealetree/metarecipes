@@ -4,7 +4,8 @@ import { FLOURS, INGREDIENTS } from '../../packs/bread/src/index.ts';
 import { stock, strict } from './pantry.ts';
 import { glide } from './motion.ts';
 import * as S from './store.ts';
-import { amount, grams, lid } from './words.ts';
+import { units } from './units.ts';
+import { amount, lid, weight } from './words.ts';
 
 export const FOOD = INGREDIENTS.map(x => `bread:${x}`);
 const FLOUR: Id[] = FLOURS.map(x => `bread:${x}`);
@@ -13,7 +14,7 @@ export const [openRow, setOpenRow] = createSignal<Id | null>(null);
 export function Row(p: { id: Id }) {
   const c = S.controlOf(p.id), food = FOOD.includes(p.id);
   const v = glide(() => (food ? S.weights()[p.id] ?? 0 : S.state().amount[p.id]!), 15);
-  const show = (x: number, s = S.state()) => (food ? grams(x) : p.id === 'bread:lid' ? lid(s, x) : amount(p.id, x)), was = () => (food ? S.weighed()[p.id] : S.before().on[p.id] ? S.before().amount[p.id] : undefined), target = () => (food ? S.weights()[p.id] ?? 0 : S.state().amount[p.id]!);
+  const show = (x: number, s = S.state()) => (food ? weight(x, p.id) : p.id === 'bread:lid' ? lid(s, x) : amount(p.id, x)), was = () => (food ? S.weighed()[p.id] : S.before().on[p.id] ? S.before().amount[p.id] : undefined), target = () => (food ? S.weights()[p.id] ?? 0 : S.state().amount[p.id]!);
   const moved = () => was() !== undefined && show(was()!, S.before()) !== show(target()), locked = () => S.state().locks.includes(p.id), open = () => openRow() === p.id;
   const to = (x: number) => (c.log ? 1000 * Math.log(x / c.min) / Math.log(c.max / c.min) : 1000 * (x - c.min) / (c.max - c.min)), from = (n: number) => (c.log ? c.min * (c.max / c.min) ** (n / 1000) : c.min + n / 1000 * (c.max - c.min));
   // With one flour there is nothing to trade it against: it is always all of the flour.
@@ -23,7 +24,9 @@ export function Row(p: { id: Id }) {
   let timer = 0;
   /** One small, round step in whatever is shown: grams, minutes, degrees. */
   const step = (dir: number) => {
-    const now = S.state().amount[p.id]!, seen = food ? target() : now, size = food ? (seen < 9.95 ? .5 : seen < 60 ? 2 : seen < 200 ? 5 : 10) : c.unit === '°F' ? 5 : c.unit === 'ft' ? 500 : c.unit === '%' || p.id === 'bread:lid' ? 5 : seen < 10 ? c.max <= 6 ? .5 : 1 : seen < 60 ? 5 : 15;
+    const now = S.state().amount[p.id]!;
+    if (c.unit === '°F' && units().heat === 'C') { const by = p.id === 'bread:room' ? 1 : 5, at = (now - 32) / 1.8 / by; S.setAmount(p.id, (dir > 0 ? Math.floor(at + 1.01) : Math.ceil(at - 1.01)) * by * 1.8 + 32); return; }
+    const seen = food ? target() : now, size = food ? (seen < 9.95 ? .5 : seen < 60 ? 2 : seen < 200 ? 5 : 10) : c.unit === '°F' ? 5 : c.unit === 'ft' ? 500 : c.unit === '%' || p.id === 'bread:lid' ? 5 : seen < 10 ? c.max <= 6 ? .5 : 1 : seen < 60 ? 5 : 15;
     const small = food && seen < 3 ? .1 : size, next = Math.max(small, dir > 0 ? Math.floor(seen / small + 1.001) * small : Math.ceil(seen / small - 1.001) * small);
     S.setAmount(p.id, food ? now * next / Math.max(.01, seen) : next);
   };

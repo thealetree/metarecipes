@@ -3,11 +3,12 @@ import './style.css';
 import { createEffect, createMemo, createSignal, For, Index, Show, type JSX } from 'solid-js';
 import { render } from 'solid-js/web';
 import type { Id } from '../../packages/engine/src/index.ts';
-import { lidded, bread, hands, LANDMARKS, typical, write, room } from '../../packs/bread/src/index.ts';
+import { allergens, lidded, bread, LANDMARKS, typical, write, room } from '../../packs/bread/src/index.ts';
 import { Art } from './Art.tsx';
 import { Beyond } from './Beyond.tsx';
 import { Tip } from './Tip.tsx';
 import { Fit } from './Fit.tsx';
+import { clock, Eat, planned, Size } from './Size.tsx';
 import { Cook } from './Cook.tsx';
 import { absent, FOOD, Row, setOpenRow, Ghost } from './Row.tsx';
 import { Guide, setGuiding } from './Guide.tsx';
@@ -16,12 +17,13 @@ import { strict } from './pantry.ts';
 import { Knob } from './Knob.tsx';
 import { Picker, setPicking } from './Picker.tsx';
 import { Saved, setShowing } from './Saved.tsx';
+import { Timers } from './Timers.tsx';
 import { Tools } from './Tools.tsx';
 import { Welcome } from './Welcome.tsx';
 import { settled } from './motion.ts';
 import * as S from './store.ts';
 import { Timeline } from './Timeline.tsx';
-import { amount, brief, cap, list, minutesFrom, nameOf, time } from './words.ts';
+import { amount, brief, cap, list, minutesFrom, nameOf, say, time } from './words.ts';
 
 const COOKING = ['boil', 'steam', 'bake', 'griddle', 'fry'].map(x => `bread:${x}`);
 const HOW = bread.controls.filter(c => c.toggle && c.id !== 'bread:mixer' && !FOOD.includes(c.id)).map(c => c.id);
@@ -60,6 +62,8 @@ function Status() {
 function InIt() {
   const on = (ids: Id[]) => createMemo(() => ids.filter(id => S.state().on[id] && (id !== 'bread:lid' || lidded(S.state()))), [], { equals: (a, b) => a.join() === b.join() });
   const food = on(FOOD), how = on(HOW);
+  // Everyone knows bread has wheat in it, so only the rest is worth a line.
+  const others = createMemo(() => allergens(S.state()).filter(x => x !== 'wheat' && x !== 'rye'));
   // The list stays open, since people often add more than one thing.
   const add = (id: Id) => S.flip(id, true);
   // Yeast and sourdough starter work alone or together, so where one is, the other is on offer.
@@ -68,8 +72,9 @@ function InIt() {
     <Show when={adding()}><div class="add"><h3>Ingredients</h3><div class="chips"><For each={FOOD.filter(id => !S.state().on[id] && !absent(id))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div>
       <Show when={FOOD.some(id => !S.state().on[id] && absent(id))}><h3>Not in your pantry</h3><div class="chips lacking"><For each={FOOD.filter(id => !S.state().on[id] && absent(id))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></Show>
       <button class="link" data-tip="pantry" onClick={() => setStocking(true)}>{strict() ? 'Change your pantry' : 'Set up your pantry'}</button><h3>Techniques</h3><div class="chips"><For each={HOW.filter(id => !S.state().on[id] && !COOKING.includes(id) && (id !== 'bread:lid' || lidded(S.state())))}>{id => <button class="outline" data-tip={id} onClick={() => add(id)}>{nameOf(id)}</button>}</For></div></div></Show>
-    <Short />
+    <Short /><Size />
     <ul class="rows two"><For each={food()}>{id => <Row id={id} />}</For><For each={spare()}>{id => <Ghost id={id} />}</For></ul>
+    <Show when={others().length}><p class="soft hint">Besides flour, it contains {list(others())}.</p></Show>
     <h3 class="sub">How it’s made</h3>
     <ul class="rows two"><For each={how()}>{id => <Row id={id} />}</For><Row id="bread:thick" /><Show when={['bake', 'griddle', 'fry'].some(x => S.state().on[`bread:${x}`])}><Row id="bread:dark" /></Show></ul>
   </section>;
@@ -78,19 +83,17 @@ function InIt() {
 function Recipe() {
   const [openSteps, setOpenSteps] = createSignal<ReadonlySet<number>>(new Set([0]));
   // Words wait for a pause in the drag; weights and times above keep moving.
-  const calm = settled(S.state, 160), steps = createMemo(() => (bread.problem(calm()) ? [] : write(calm())), [], { equals: false });
-  const live = createMemo(() => (S.problem() ? [] : write(S.state()))), all = () => openSteps().size >= steps().length;
-  const clock = () => new Date(Date.now() + S.minutes() * 6e4), days = () => { const a = new Date(), b = clock(); return Math.round((+new Date(b.getFullYear(), b.getMonth(), b.getDate()) - +new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); };
-  const bold = (s: string): JSX.Element => s.split(/(\d[\d,.]*(?: to \d+)? ?(?:g|mm|minutes?|hours?|seconds|°F)\b|\d+°F)/).map((x, i) => (i % 2 ? <b>{x.replace(' ', '\u00a0')}</b> : x));
+  const calm = settled(S.state, 160), steps = createMemo(() => (bread.problem(calm()) ? [] : write(calm(), say())), [], { equals: false });
+  const live = createMemo(() => (S.problem() ? [] : write(S.state(), say()))), all = () => openSteps().size >= steps().length;
+  const bold = (s: string): JSX.Element => s.split(/((?:\d[\d,.]*[⅛¼⅜½⅝¾⅞]?|[⅛¼⅜½⅝¾⅞])(?: to \d+)? ?(?:g|oz|mm|cm|cups?|tbsp|tsp|eggs?|minutes?|hours?|seconds)\b|\d+°[FC])/).map((x, i) => (i % 2 ? <b>{x.replaceAll(' ', '\u00a0')}</b> : x));
   // The time above is for one go, so say what batches would add while that is still undecided.
   const extra = createMemo(() => { const r = S.problem() ? null : room(calm()), b = r?.kind === 'over' ? r.offers.find(o => o.id === 'batches') : null; return b ? Math.max(0, bread.minutes(b.state) - bread.minutes(calm())) : 0; });
   const flip = (i: number) => { const n = new Set(openSteps()); n.has(i) ? n.delete(i) : n.add(i); setOpenSteps(n); };
   return <section class="recipe" aria-label="Recipe"><div class="head"><h2>Recipe</h2><Show when={!S.problem()}><button class="link" onClick={() => setOpenSteps(all() ? new Set([0]) : new Set(steps().map((_, i) => i)))}>{all() ? 'Close steps' : 'Open all steps'}</button></Show></div>
     <Show when={!S.problem()} fallback={<p class="soft">There’s no recipe until that’s fixed: {S.problem()!.text}</p>}>
-      <p class="when">Start now, eat {days() === 1 ? 'tomorrow at ' : days() > 1 ? `${clock().toLocaleDateString([], { weekday: 'long' })} at ` : 'at '}{clock().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
-      <p class="soft total">{time(S.minutes())}, about {time(hands(S.state()))} hands-on{extra() ? `, plus ${time(extra())} if you bake it in batches` : ''}</p>
+      <Eat extra={extra()} />
       <Timeline steps={live()} edit />
-      <ol class="rows steps"><Index each={steps()}>{(s, i) => <li><button class="row" aria-expanded={openSteps().has(i)} onClick={() => flip(i)}><span class="n">{i + 1}</span><span classList={{ strong: openSteps().has(i) }}>{s().title}</span><span class="soft">{s().minutes >= .5 ? time(s().minutes) : ''}</span></button>
+      <ol class="rows steps"><Index each={steps()}>{(s, i) => <li><button class="row" aria-expanded={openSteps().has(i)} onClick={() => flip(i)}><span class="n">{i + 1}</span><span classList={{ strong: openSteps().has(i) }}>{s().title}<Show when={planned()}>{t => <span class="at">{clock(t() + 6e4 * steps().slice(0, i).reduce((n, x) => n + x.minutes, 0))}</span>}</Show></span><span class="soft">{s().minutes >= .5 ? time(s().minutes) : ''}</span></button>
         <Show when={openSteps().has(i)}><div class="say"><p>{bold(s().text)}</p><p class="soft">{s().cue}</p><For each={s().safety}>{x => <p class="care">{x}</p>}</For></div></Show></li>}</Index></ol>
       <button class="solid" data-tip="cook" onClick={() => { S.startCooking(); scrollTo(0, 0); }}>Start cooking</button>
     </Show></section>;
@@ -127,7 +130,7 @@ function App() {
     <main>
       <div class="hero"><h1 style={{ '--n': size() }}><button class="name" data-tip="name" aria-haspopup="dialog" onClick={() => setPicking('open')}>{cap(label().l.name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h1><p class="soft">{about()}</p><Art state={S.state()} feel={S.feel()} look={look()} label={`${label().l.name}, ${about()}`} /><div class="links"><Blend /><Show when={!S.mix()}><button class="link" data-tip="save" onClick={() => setShowing(true)}>Save</button></Show></div></div>
       <Knobs /><InIt /><Tools /><Recipe /><Sure /></main></Show></Show>
-    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Guide enter={enter} /><Tip /></>;
+    <Picker choose={(l, how) => { setOpenRow(null); how === 'blend' ? S.blendWith(l) : S.open(l); enter(); }} /><Saved inside={inside()} enter={enter} /><Pantry /><Guide enter={enter} /><Timers /><Tip /></>;
 }
 render(() => <App />, document.getElementById('app')!);
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLInputElement && e.target.type !== 'range') && !S.cook()) { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); } });

@@ -4,7 +4,7 @@ import { canPair, crusty, loading, LOADS, SIZES, SOURCES, SURFACES, vesselWidth,
 import { Row } from './Row.tsx';
 import { fits, stock, strict } from './pantry.ts';
 import * as S from './store.ts';
-import { FORM } from './words.ts';
+import { FORM, say } from './words.ts';
 
 const oven = (more: JSX.Element) => <><rect class="i0" x="6" y="6" width="44" height="44" rx="5" /><rect class="i3" x="12" y="20" width="32" height="22" rx="2" />{more}</>;
 const flames = (y = 44) => <><path class="i1" d={`M14 ${y}q-6 -10 3 -20q1 6 5 7q-1 -11 7 -18q0 9 6 13q3 4 1 8q4 -1 4 -6q8 8 2 16Z`} /><path class="i2" d={`M22 ${y}q-2 -7 6 -13q6 6 5 13Z`} /></>;
@@ -49,7 +49,7 @@ const LOAD: Option[] = ['one', 'pair', '2', '3', '4', '5', '6'].map(k => [k, LOA
 export function Tools() {
   const [open, setOpen] = createSignal<string | null>(null), pick = (k: string) => S.state().pick[k]!, on = (x: string) => S.state().on[`bread:${x}`] === true;
   const wet = () => on('boil') || on('steam') || on('fry'), dry = () => on('bake') || on('griddle');
-  const inches = () => `${Math.round(vesselWidth(S.state()) / 2.54)} inches of room`;
+  const inches = () => `${say().inches(Math.round(vesselWidth(S.state()) / 2.54))} of room`;
   // Two pans that no longer fit side by side go in one after the other.
   const load = () => (pick('loads') === 'pair' && !loading(S.state()).pair ? '2' : pick('loads'));
   // An oven chosen for a pot means baking it.
