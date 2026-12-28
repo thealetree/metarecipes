@@ -76,10 +76,31 @@ test('works from the keyboard, with undo and redo', async ({ page }) => {
   await page.getByRole('button', { name: 'Redo' }).press('Enter'); await expect.poll(v).toBe(a - 6);
   await k.focus(); await page.keyboard.press('Enter'); await page.keyboard.type('55'); await page.keyboard.press('Enter'); await expect.poll(v).toBe(55);
 });
-test('a knob that runs out says why and offers a way on', async ({ page }) => {
-  await start(page); const k = page.getByRole('slider', { name: 'Airiness' }); await k.focus(); await page.keyboard.press('End');
-  await expect(page.locator('.stuck')).toBeVisible({ timeout: 9000 }); await page.locator('.stuck .row').first().click();
-  await expect(page.locator('.stuck')).toHaveCount(0); expect(Number(await k.getAttribute('aria-valuenow'))).toBeGreaterThan(70);
+test('a knob stops at its limit, says what is past it, and the next push goes through', async ({ page }) => {
+  const e = errors(page); await start(page, 'Egg noodles'); await page.getByRole('button', { name: 'More knobs' }).click();
+  const k = page.getByRole('slider', { name: 'Crispness' }), h = page.locator('h1'), card = page.locator('.beyond'), v = async () => Number(await k.getAttribute('aria-valuenow'));
+  const push = async (dy: number, up = true) => { const b = (await k.boundingBox())!; await page.mouse.move(b.x + 46, b.y + 46); await page.mouse.down(); await page.mouse.move(b.x + 46, b.y + 46 + dy, { steps: 10 }); await page.waitForTimeout(500); if (up) await page.mouse.up(); return b; };
+  await k.scrollIntoViewIfNeeded(); await push(-90); await expect(card).toContainText('Keep turning for crackers'); await expect(card).toContainText('Baked in a home oven, not boiled'); await expect(h).toHaveText('Egg noodles'); expect(await v()).toBe(0);
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/doorway-1280.png` });
+  // Through, and back out again without letting go.
+  const b = await push(-30, false); await expect(h).toHaveText('Crackers'); await expect(card).toHaveCount(0); expect(await v()).toBeGreaterThan(50);
+  await page.mouse.move(b.x + 46, b.y + 44, { steps: 8 }); await page.waitForTimeout(300); await expect(h).toHaveText('Egg noodles'); expect(await v()).toBe(0); await page.mouse.up();
+  // Through for good, then undone.
+  await push(-30); await expect(h).toHaveText('Crackers'); await expect(page.getByRole('status')).toContainText('That made it crackers'); await page.getByRole('button', { name: 'Undo' }).click(); await expect(h).toHaveText('Egg noodles');
+  // The card itself is a button, and clicking away puts it down.
+  await push(-40); await card.getByRole('button').click(); await expect(h).toHaveText('Crackers'); await page.getByRole('button', { name: 'Undo' }).click(); await push(-40); await page.locator('h2').first().click(); await expect(card).toHaveCount(0); expect(e).toEqual([]);
+});
+test('doorways work from the keyboard and fit a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 }); await start(page, 'Egg noodles'); const k = page.getByRole('slider', { name: 'Thickness' }), card = page.locator('.beyond');
+  await k.focus(); await page.keyboard.press('End'); await expect(card).toContainText('Keep turning for'); const r = (await card.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(8); expect(r.x + r.width).toBeLessThanOrEqual(352); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.y + r.height).toBeLessThanOrEqual(780);
+  if (process.env['SHOTS']) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/doorway-360.png` }); }
+  await page.waitForTimeout(900); await page.keyboard.press('ArrowUp'); await expect(page.locator('h1')).not.toHaveText('Egg noodles'); await expect(k).toBeFocused();
+});
+test('noodles can go in an oven', async ({ page }) => {
+  await start(page, 'Egg noodles'); await page.getByRole('button', { name: /^Cooking: Boiled/ }).click();
+  if (process.env['SHOTS']) { await page.waitForTimeout(300); await page.locator('section[aria-label="Heat and tools"]').screenshot({ path: `${process.env['SHOTS']}/cooking.png` }); }
+  await page.getByRole('button', { name: 'Baked', exact: true }).click(); await expect(page.locator('h1')).toHaveText('Crackers'); await expect(page.getByRole('button', { name: 'Start cooking' })).toBeVisible(); await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: /^Heat under the pot/ }).click(); await page.getByRole('button', { name: 'Convection oven', exact: true }).click(); await expect(page.locator('h1')).toHaveText('Crackers'); await expect(page.getByRole('button', { name: 'Heat: Convection oven' })).toBeVisible();
 });
 test('a locked amount holds while a knob turns', async ({ page }) => {
   await start(page); const row = page.locator('.rows .row', { hasText: /^Water/ }); await row.click(); await page.getByRole('button', { name: 'Lock' }).click(); const w = await row.locator('b').textContent();
@@ -178,6 +199,6 @@ test('a pinned knob is the main goal: it holds while everything else changes', a
   if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 900 }); await page.mouse.move(2, 2); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env['SHOTS']}/pin-${w}.png` }); }
   await page.reload(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'true');
   // Asking the pinned knob for more than it can give keeps the goal in view.
-  await page.getByRole('slider', { name: 'Airiness' }).focus(); await page.keyboard.press('End'); await expect(page.locator('.stuck')).toBeVisible({ timeout: 9000 }); expect(await v('Airiness')).toBeGreaterThan(was);
+  await page.getByRole('slider', { name: 'Airiness' }).focus(); await page.keyboard.press('End'); await expect(page.locator('.beyond')).toBeVisible({ timeout: 9000 }); expect(await v('Airiness')).toBeGreaterThan(was);
   await pin('chewiness').click(); await expect(pin('airiness')).toHaveAttribute('aria-pressed', 'false'); await pin('chewiness').click(); await expect(page.locator('.pin[aria-pressed=true]')).toHaveCount(0); expect(e).toEqual([]);
 });

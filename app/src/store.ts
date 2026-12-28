@@ -1,6 +1,6 @@
 import { batch, createMemo, createSignal } from 'solid-js';
-import { along, applyFix, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Blocker, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Suggestion, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, LANDMARKS, nearest, repan, type Landmark } from '../../packs/bread/src/index.ts';
+import { along, applyFix, arrive, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Track } from '../../packages/engine/src/index.ts';
+import { bread, build, cookBy, doorway, foodNamed, LANDMARKS, nearest, repan, type Door, type Landmark, type Way } from '../../packs/bread/src/index.ts';
 import type { Ask, Reply } from './worker.ts';
 
 const KEEP = 'metarecipes-current';
@@ -31,8 +31,11 @@ export const [turned, setTurned] = createSignal<Id | null>(null);
 /** Where the finger asked to go, when that is further than the knob can reach. */
 export const [asked, setAsked] = createSignal<number | null>(null);
 export const [notes, setNotes] = createSignal<Note[]>([]);
-export const [stuck, setStuck] = createSignal<{ trait: Id; wanted: number; blockers: Blocker[]; suggestions: Suggestion[] } | null>(null);
-export const [thinking, setThinking] = createSignal(false);
+/** Shown when a knob reaches its limit: what lies past it, or why nothing does. The next push the same way goes through. */
+export type Edge = { trait: Id; dir: 1 | -1; at: number; door: Door | null; why: string; pinned: Id | null };
+export const [edge, setEdge] = createSignal<Edge | null>(null);
+/** What the last doorway turned the recipe into, in a few words. */
+export const [crossed, setCrossed] = createSignal<string | null>(null);
 export const [cook, setCook] = createSignal<Session | null>(saved.cook);
 export const [dragging, setDragging] = createSignal(false);
 
@@ -49,7 +52,6 @@ export const canRedo = () => ahead().length > 0;
 
 /* ---------- paths, traced ahead of time in the background ---------- */
 const pathfinder = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-const helper = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 let version = 0, tracks = new Map<Id, { track: Track; done: boolean }>();
 const ask = (w: Worker, q: Ask) => w.postMessage(q);
 function rebase() {
@@ -59,7 +61,10 @@ function rebase() {
   if (begun()) try { localStorage.setItem(KEEP, JSON.stringify({ v: 1, state: state(), knobs: knobs(), cook: c, pin: pin() } satisfies Saved)); } catch { /* private window: carry on unsaved */ }
 }
 
-type Hold = { trait: Id; base: State; target: number; track: Track | null };
+/** `first` is the recipe when the knob was grabbed; `base` is the one it is moving from, which a doorway replaces. */
+type Hold = { trait: Id; first: Snap; base: State; target: number; track: Track | null; raw: number; start: number; give: number; armed: 0 | 1 | -1; past: { base: State; edge: Edge; at: number } | null };
+/** The way back through the last doorway, good until something else changes. */
+let back: { state: State; trait: Id; dir: 1 | -1 } | null = null;
 let hold: Hold | null = null;
 function follow() {
   if (!hold) return;
@@ -68,33 +73,66 @@ function follow() {
   if (!track) return;
   const next = along(bread, hold.base, track, hold.target), reached = bread.measure(next)[hold.trait]!;
   const far = (t?.done ?? true) && Math.abs(hold.target - reached) > 1.5;
-  batch(() => { setState(next); setAsked(far ? hold!.target : null); });
+  batch(() => { setState(next); setAsked(far ? hold!.target : null); meet(far ? Math.sign(hold!.target - reached) as 1 | -1 : 0); });
+}
+/** Arriving at a limit brings up what lies past it. Moving away again puts it down. */
+function meet(dir: 0 | 1 | -1) {
+  const h = hold!, e = edge();
+  // One doorway per push. The next limit waits for the next turn.
+  if (h.past) return;
+  if (!dir) { if (e && !h.armed) setEdge(null); return; }
+  if (e?.trait === h.trait && e.dir === dir) return;
+  const s = state(), at = bread.measure(s)[h.trait]!, home = back && back.trait === h.trait && back.dir === -dir ? bread.measure(back.state)[h.trait]! : null;
+  if (dir > 0 ? at > 98.5 : at < 1.5) { setEdge(null); return; }
+  const door: Door | null = home !== null && (home - at) * dir > 1 ? { trait: h.trait, dir, state: back!.state, value: home, food: nearest(bread, back!.state)[0]!.l.id, extra: null } : doorway(bread, s, h.trait, dir, pin());
+  const stop = door ? undefined : arrive(bread, s, { trait: h.trait, from: at, ids: [], down: [], up: [] }, dir > 0 ? 100 : 0, pin()).blockers[0];
+  setEdge({ trait: h.trait, dir, at, door, why: stop?.text ?? '', pinned: stop?.kind === 'pin' ? stop.id! : null });
+}
+function through(raw: number) {
+  const h = hold!, e = edge()!, d = e.door!;
+  h.past = { base: h.base, edge: e, at: raw };
+  const now = nearest(bread, h.base)[0]!.l.name;
+  batch(() => { setState(roomy(d.state)); setEdge(null); setAsked(null); setCrossed(d.food ? `That made it ${foodNamed(bread, d.food).name}. Undo brings back the ${now}.` : `${control(bread, d.extra!.id).name} ${d.extra!.on ? 'went in' : 'came out'}. Undo puts it back as it was.`); });
+  h.base = state(); h.armed = 0; back = { state: h.past.base, trait: h.trait, dir: e.dir };
+  rebase(); ask(pathfinder, { kind: 'trace', version, trait: h.trait });
+}
+/** Still holding the knob and turned back past the doorway: exactly the recipe from before it. */
+function outAgain() {
+  const h = hold!, p = h.past!;
+  h.past = null; h.base = p.base; h.armed = p.edge.dir; back = null;
+  batch(() => { setState(p.base); setCrossed(null); setEdge(p.edge); });
+  rebase(); ask(pathfinder, { kind: 'trace', version, trait: h.trait });
 }
 pathfinder.onmessage = ({ data: r }: MessageEvent<Reply>) => {
-  if (r.kind !== 'track' || r.version !== version) return;
+  if (r.version !== version) return;
   tracks.set(r.track.trait, { track: r.track, done: r.done });
   if (hold?.trait === r.track.trait) follow();
-};
-helper.onmessage = ({ data: r }: MessageEvent<Reply>) => {
-  if (r.kind !== 'stuck' || r.version !== version) return;
-  batch(() => { setThinking(false); setStuck(r); });
 };
 
 /* ---------- changes ---------- */
 const snap = (): Snap => ({ state: state(), knobs: knobs(), pin: pin() });
 function remember(s: Snap) { setPast(p => [...p.slice(-99), s]); setAhead([]); }
-function clear() { setMix(null); setTurned(null); setAsked(null); setNotes([]); setStuck(null); setThinking(false); }
+function clear() { setMix(null); setTurned(null); setAsked(null); setNotes([]); setEdge(null); setCrossed(null); }
 
-export function grab(trait: Id) {
+/** `give` is how far to push, in points, before a doorway gives way: a little for a finger or mouse, none for a key. */
+export function grab(trait: Id, give = 3) {
   if (hold) release(true);
-  const base = state();
-  hold = { trait, base, target: bread.measure(base)[trait]!, track: null };
-  batch(() => { clear(); setBefore(base); setTurned(trait); setDragging(true); });
+  const base = state(), at = bread.measure(base)[trait]!, e = edge();
+  const armed = e?.trait === trait && e.door ? e.dir : 0;
+  hold = { trait, first: snap(), base, target: at, track: null, raw: at, start: at, give, armed, past: null };
+  batch(() => { clear(); if (armed) setEdge(e); setBefore(base); setTurned(trait); setDragging(true); });
   if (!tracks.get(trait)?.done) ask(pathfinder, { kind: 'trace', version, trait });
 }
 export function pull(target: number) {
   if (!hold) return;
-  hold.target = Math.min(100, Math.max(0, target));
+  const h = hold, e = edge();
+  h.raw = target;
+  if (h.armed && e?.door && (target - h.start) * h.armed >= h.give) through(target);
+  else if (h.armed && (target - h.start) * h.armed < -h.give) { h.armed = 0; setEdge(null); }
+  else if (h.past && (target - h.past.at) * h.past.edge.dir < -3) outAgain();
+  // Past a doorway, carry on from the new value. A number asked for outright still means that number.
+  if (h.past) { const d = h.past.edge, on = d.door!.value + target - h.past.at; target = d.dir > 0 ? Math.max(on, target) : Math.min(on, target); }
+  h.target = Math.min(100, Math.max(0, target));
   follow();
 }
 export function release(now = false) {
@@ -106,12 +144,19 @@ export function release(now = false) {
   hold = null;
   const wanted = asked();
   batch(() => {
-    setDragging(false); if (state() !== h.base) remember({ state: h.base, knobs: knobs(), pin: pin() });
+    setDragging(false); if (state() !== h.first.state) remember(h.first);
+    if (h.past?.edge.door?.food) setKnobs(showing(state(), h.trait)); else if (h.past?.edge.door?.extra?.on) setKnobs(bring(h.past.edge.door.extra.id, h.trait));
     // Turning the pinned knob moves the goal, even past what this recipe can reach today.
-    if (pin()?.trait === h.trait && (state() !== h.base || wanted !== null)) setPin({ trait: h.trait, value: wanted ?? feel()[h.trait]! });
+    if (pin()?.trait === h.trait && (state() !== h.first.state || wanted !== null)) setPin({ trait: h.trait, value: wanted ?? feel()[h.trait]! });
   });
   rebase();
-  if (wanted !== null && Math.abs(wanted - feel()[h.trait]!) > 5) { setThinking(true); ask(helper, { kind: 'stuck', version, base: state(), trait: h.trait, wanted, pin: pin() }); }
+}
+/** Go through the doorway on show without turning the knob. */
+export function goThrough() { const e = edge(); if (!e?.door) return; grab(e.trait, 0); pull(hold!.start + e.dir * .5); release(); }
+/** A food's own knobs, with the one in hand kept where it is. */
+function showing(s: State, keep: Id | null): Id[] {
+  const own = nearest(bread, s)[0]!.l.knobs, held = [keep, pin()?.trait].filter((k): k is Id => !!k && knobs().includes(k)), rest = own.filter(k => !held.includes(k));
+  return knobs().map(k => (held.includes(k) ? k : rest.shift()!)).filter(Boolean);
 }
 
 /* Dragging an amount: always worked out from where the drag began. */
@@ -124,7 +169,7 @@ export function setAmount(id: Id, value: number) {
 export function doneAmount() {
   if (!edit) return;
   const b = edit.base, b0 = edit.id; edit = null;
-  if (b.state !== state()) { setState(kept(state(), [b0])); remember(b); rebase(); }
+  if (b.state !== state()) { back = null; setState(kept(state(), [b0])); remember(b); rebase(); }
 }
 /** A direct change may need more time than allowed, so the ceiling moves with it. */
 const roomy = (s: State): State => { const m = bread.minutes(s); return m > s.timeCeiling ? { ...s, timeCeiling: Math.ceil(m / 15) * 15 } : s; };
@@ -132,33 +177,34 @@ const roomy = (s: State): State => { const m = bread.minutes(s); return m > s.ti
 /** With a knob pinned, the rest of the recipe adjusts to bring it back. What was just changed by hand stays as set. */
 const kept = (s: State, just: Id[] = []): State => { const p = pin(); return p ? holdTo(bread, s, p, just) : s; };
 /** Make one knob the main goal at its current value, or let it go. Only one at a time. */
-export function pinTo(trait: Id) { setPin(pin()?.trait === trait ? null : { trait, value: turned() === trait && asked() !== null ? asked()! : feel()[trait]! }); setStuck(null); setTurned(null); setAsked(null); rebase(); }
+export function pinTo(trait: Id) { setPin(pin()?.trait === trait ? null : { trait, value: turned() === trait && asked() !== null ? asked()! : feel()[trait]! }); setEdge(null); setTurned(null); setAsked(null); rebase(); }
 
 function go(next: State, found: Note[] = [], from = snap(), show = knobs(), just: Id[] = []) {
-  doneAmount();
+  doneAmount(); back = null;
   batch(() => { remember(from); clear(); setBefore(from.state); setState(kept(roomy(next), just)); setNotes(found); setKnobs(show); });
   rebase();
 }
 const useful: Partial<Record<Id, Id>> = { acid: 'tanginess', starter: 'tanginess', sugar: 'sweetness', honey: 'sweetness', laminate: 'flakiness', butter: 'richness', oil: 'richness', wholeWheat: 'earthiness', rye: 'earthiness', spelt: 'earthiness', malt: 'earthiness', seeds: 'earthiness', yeast: 'airiness', powder: 'airiness', soda: 'airiness', scald: 'moistness' };
 /** Putting in something new brings its knob forward, in place of the one that says least. */
-function bring(id: Id): Id[] {
+function bring(id: Id, keep?: Id): Id[] {
   const k = useful[id.replace('bread:', '')], now = knobs();
   if (!k || now.includes(k)) return now;
-  const m = feel(), dull = [...now].reverse().reduce((a, b) => (m[b]! < m[a]! ? b : a));
+  const m = feel(), dull = [...now].filter(x => x !== keep && x !== pin()?.trait).reverse().reduce((a, b) => (m[b]! < m[a]! ? b : a));
   return now.map(x => (x === dull ? k : x));
 }
 export function flip(id: Id, on: boolean) { const r = toggle(bread, state(), id, on); go(r.state, r.notes, snap(), on ? bring(id) : knobs(), on ? [id] : []); }
 export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const r = settle(bread, k === 'surface' || k === 'size' || k === 'source' ? repan(state(), s) : s); go(r.state, r.notes); }
 export function lock(id: Id) { const s = copy(state()); s.locks = s.locks.includes(id) ? s.locks.filter(x => x !== id) : [...s.locks, id]; setState(s); rebase(); }
 export function fix(f: Fix) { const r = applyFix(bread, state(), f); go(r.state, r.notes); }
-export function take(x: Suggestion) { const t = stuck()?.trait ?? null; go(x.state); setTurned(t); }
+/** Cook it another way. An oven or a burner chosen here comes along. */
+export function cookIt(way: Way, heat?: Id) { const s = cookBy(bread, state(), way, heat); go(s, [], snap(), nearest(bread, s)[0]!.l === name().l ? knobs() : showing(s, null)); }
 export function open(l: Landmark) { setBegun(true); const was = snap(); setPin(null); go(build(bread, l), [], was, l.knobs); setBefore(state()); }
 /** Back to the food as it first came. */
 export const reset = () => open(name().l);
 export function scaleTo(flour: number) { const s = copy(state()); s.scale = { by: 'flour', value: Math.min(5000, Math.max(50, flour)) }; go(s); }
 
-export function undo() { const p = past().at(-1); if (!p) return; const now = snap(); batch(() => { clear(); setPast(x => x.slice(0, -1)); setAhead(x => [...x, now]); setBefore(p.state); setState(p.state); setKnobs(p.knobs); setPin(p.pin); }); rebase(); }
-export function redo() { const n = ahead().at(-1); if (!n) return; const now = snap(); batch(() => { clear(); setAhead(x => x.slice(0, -1)); setPast(x => [...x, now]); setBefore(n.state); setState(n.state); setKnobs(n.knobs); setPin(n.pin); }); rebase(); }
+export function undo() { const p = past().at(-1); if (!p) return; back = null; const now = snap(); batch(() => { clear(); setPast(x => x.slice(0, -1)); setAhead(x => [...x, now]); setBefore(p.state); setState(p.state); setKnobs(p.knobs); setPin(p.pin); }); rebase(); }
+export function redo() { const n = ahead().at(-1); if (!n) return; back = null; const now = snap(); batch(() => { clear(); setAhead(x => x.slice(0, -1)); setPast(x => [...x, now]); setBefore(n.state); setState(n.state); setKnobs(n.knobs); setPin(n.pin); }); rebase(); }
 
 /** Somewhere unexpected but makeable, a short walk from one of the known foods. */
 export function surprise() {
@@ -184,7 +230,7 @@ export function blendWith(l: Landmark) {
 }
 export function slideTo(t: number) {
   const m = mix(); if (!m) return;
-  if (!slide) { slide = snap(); setBefore(state()); setTurned(null); setAsked(null); setNotes([]); setStuck(null); }
+  if (!slide) { slide = snap(); setBefore(state()); setTurned(null); setAsked(null); setNotes([]); setEdge(null); setCrossed(null); back = null; }
   batch(() => { setMix({ ...m, t }); setState(blend(bread, m.from, m.goal, t)); });
 }
 export function slid() {

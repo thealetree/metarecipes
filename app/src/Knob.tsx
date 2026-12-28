@@ -1,8 +1,8 @@
-import { createSignal, createUniqueId, Show } from 'solid-js';
+import { createSignal, createUniqueId, Show, type JSX } from 'solid-js';
 import { glide } from './motion.ts';
 
 const point = (v: number, r: number) => { const a = (135 + 2.7 * v) * Math.PI / 180; return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`; };
-type Props = { name: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(): void; pull(v: number): void; release(): void; pinned?: boolean; pin?: () => void };
+type Props = { name: string; value: number; was: number; on: boolean; asked: number | null; show?: (v: number) => string; read?: (typed: string) => number; grab(byKey?: boolean): void; pull(v: number): void; release(): void; pinned?: boolean; pin?: () => void; children?: JSX.Element };
 
 /** A flat dial. Drag it up or right for more, down or left for less, use the arrow keys, or tap it to type a number. */
 export function Knob(p: Props) {
@@ -17,8 +17,8 @@ export function Knob(p: Props) {
   const moved = () => Math.abs(at() - p.was) > .6;
   const arc = () => { const lo = Math.min(at(), p.was), hi = Math.max(at(), p.was); return `M${point(lo, 46)}A46 46 0 ${hi - lo > 66.6 ? 1 : 0} 1 ${point(hi, 46)}`; };
   const endKeys = () => { clearTimeout(keys); if (keys) { keys = 0; p.release(); } };
-  const nudge = (d: number) => { if (!keys) { goal = p.value; p.grab(); } goal = Math.min(100, Math.max(0, goal + d)); p.pull(goal); clearTimeout(keys); keys = window.setTimeout(endKeys, 700); };
-  const typed = (s: string) => { setTyping(false); box.focus(); const v = p.read ? p.read(s) : parseFloat(s); if (Number.isFinite(v)) { p.grab(); p.pull(v); p.release(); } };
+  const nudge = (d: number) => { if (!keys) { goal = p.value; p.grab(true); } goal = Math.min(100, Math.max(0, goal + d)); p.pull(goal); clearTimeout(keys); keys = window.setTimeout(endKeys, 700); };
+  const typed = (s: string) => { setTyping(false); box.focus(); const v = p.read ? p.read(s) : parseFloat(s); if (Number.isFinite(v)) { p.grab(true); p.pull(v); p.release(); } };
   return <div class="knob" classList={{ pinned: !!p.pinned, live: p.on }}>
     <div ref={box} class="dial" classList={{ on: p.on }} role="slider" tabindex="0" aria-label={p.name} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(p.value)}
       aria-valuetext={`${words(p.value)}${p.asked !== null ? `, you asked for ${words(p.asked)}` : ''}`}
@@ -42,6 +42,6 @@ export function Knob(p: Props) {
     <Show when={p.pin}><button class="pin" aria-pressed={!!p.pinned} aria-label={`Pin ${p.name.toLowerCase()} as the main goal`} title={p.pinned ? 'Let it move again' : 'Make this the main goal'} onClick={() => p.pin!()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7" /></svg></button></Show>
     <Show when={typing()}><input class="type" aria-label={`${p.name}, type a value`} inputmode={p.read ? 'text' : 'numeric'} value={words(p.value)} ref={el => queueMicrotask(() => { el.focus(); el.select(); })}
       onKeyDown={e => { if (e.key === 'Enter') typed(e.currentTarget.value); if (e.key === 'Escape') { setTyping(false); box.focus(); } }} onBlur={() => setTyping(false)} /></Show>
-    <span aria-hidden="true">{p.name}</span>
+    <span aria-hidden="true">{p.name}</span>{p.children}
   </div>;
 }

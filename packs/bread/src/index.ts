@@ -15,4 +15,5 @@ export { SIZES, SOURCES, SURFACES } from './heat.ts';
 export { INGREDIENTS, FORMS } from './controls.ts';
 export { repan, vesselWidth } from './plan.ts';
 export { hands } from './traits.ts';
+export * from './doors.ts';
 export { write, allergens, span } from './write.ts';

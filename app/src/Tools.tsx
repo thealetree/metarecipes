@@ -1,6 +1,6 @@
 import { createSignal, For, Show, type JSX } from 'solid-js';
 import type { Id } from '../../packages/engine/src/index.ts';
-import { SIZES, SOURCES, SURFACES, vesselWidth } from '../../packs/bread/src/index.ts';
+import { SIZES, SOURCES, SURFACES, vesselWidth, wayOf, WAYS, type Way } from '../../packs/bread/src/index.ts';
 import { Row } from './Row.tsx';
 import * as S from './store.ts';
 import { FORM } from './words.ts';
@@ -32,6 +32,7 @@ const ICON: Record<string, () => JSX.Element> = {
   strands: () => <path class="l0" d="M6 16q11 -8 22 0t22 0M6 28q11 -8 22 0t22 0M6 40q11 -8 22 0t22 0" />, sheet_: () => <path class="i0" d="M8 12h40v32h-40z" />, case: () => <path class="i0" d="M4 22l8 22h32l8 -22h-8l-5 14h-22l-5 -14z" />, slab: () => <rect class="i0" x="4" y="24" width="48" height="18" rx="5" />, ring: () => <path fill-rule="evenodd" class="i0" d="M28 8a20 20 0 1 0 .01 0zM28 21a7 7 0 1 1 -.01 0z" />, round: () => <path class="i0" d="M6 44q0 -30 22 -30t22 30z" />, loaf: () => <path class="i0" d="M12 46V26q-6 -16 16 -16t16 16v20z" />, long: () => <rect class="i0" x="2" y="22" width="52" height="15" rx="7.5" />, disc: () => <><ellipse class="i3" cx="28" cy="33" rx="24" ry="9" /><ellipse class="i0" cx="28" cy="27" rx="24" ry="9" /></>,
   hands: () => <path class="l0" d="M12 44q-4 -12 4 -14l10 4M44 44q4 -12 -4 -14l-10 4M20 18q8 -10 16 0" />, mixer: () => <><path class="i0" d="M8 10h34q6 0 6 6t-6 6h-22v20h-12z" /><path class="i3" d="M26 30h22q0 16 -11 16t-11 -16z" /><path class="i0" d="M4 46h30v5H4z" /><path class="l4" d="M37 22v12" /></>,
 };
+const WAY: Record<Way, string> = { boil: 'pot', steam: 'steamer', bake: 'home', griddle: 'castIron', fry: 'wok', boilBake: 'ring' };
 const Icon = (p: { id: string }) => <svg viewBox="0 0 56 56" aria-hidden="true">{ICON[p.id]?.()}</svg>;
 type Option = [Id, string];
 const named = (x: Record<string, { name: string }>, ok: (id: string) => boolean = () => true): Option[] => Object.entries(x).filter(([k]) => ok(k)).map(([k, v]) => [k, v.name]);
@@ -42,12 +43,16 @@ export function Tools() {
   const [open, setOpen] = createSignal<string | null>(null), pick = (k: string) => S.state().pick[k]!, on = (x: string) => S.state().on[`bread:${x}`] === true;
   const wet = () => on('boil') || on('steam') || on('fry'), dry = () => on('bake') || on('griddle');
   const inches = () => `${Math.round(vesselWidth(S.state()) / 2.54)} inches of room`;
-  const Tile = (p: { k: string; name: string; options: Option[]; note?: string }) => <>
+  // An oven chosen for a pot means baking it.
+  const flame = (v: Id) => (src[v]?.open === false ? S.cookIt('bake', v) : S.pick('burner', v));
+  const Tile = (p: { k: string; name: string; options: Option[]; note?: string; choose?: (v: Id) => void }) => <>
     <button class="tool" aria-expanded={open() === p.k} aria-label={`${p.name}: ${p.options.find(o => o[0] === pick(p.k))?.[1]}`} onClick={() => setOpen(open() === p.k ? null : p.k)}><Icon id={p.k === 'form' && pick('form') === 'sheet' ? 'sheet_' : pick(p.k)} /><span class="soft">{p.name}</span><b>{p.options.find(o => o[0] === pick(p.k))?.[1]}</b><Show when={p.note}><span class="soft">{p.note}</span></Show></button>
-    <Show when={open() === p.k}><div class="shelf" role="group" aria-label={p.name}><div><For each={p.options}>{([v, n]) => <button aria-pressed={pick(p.k) === v} onClick={() => { S.pick(p.k, v); setOpen(null); }}><Icon id={p.k === 'form' && v === 'sheet' ? 'sheet_' : v} />{n}</button>}</For></div></div></Show></>;
+    <Show when={open() === p.k}><div class="shelf" role="group" aria-label={p.name}><div><For each={p.options}>{([v, n]) => <button aria-pressed={pick(p.k) === v} onClick={() => { (p.choose ?? (x => S.pick(p.k, x)))(v); setOpen(null); }}><Icon id={p.k === 'form' && v === 'sheet' ? 'sheet_' : v} />{n}</button>}</For></div></div></Show></>;
   return <section aria-label="Heat and tools"><div class="head"><h2>Heat and tools</h2></div><div class="tools">
+    <button class="tool" aria-expanded={open() === 'way'} aria-label={`Cooking: ${wayOf(S.state()) ? WAYS[wayOf(S.state())!] : 'none'}`} onClick={() => setOpen(open() === 'way' ? null : 'way')}><Icon id={WAY[wayOf(S.state()) ?? 'bake']} /><span class="soft">Cooking</span><b>{wayOf(S.state()) ? WAYS[wayOf(S.state())!] : 'Not cooked yet'}</b></button>
+    <Show when={open() === 'way'}><div class="shelf" role="group" aria-label="Cooking"><div><For each={Object.entries(WAYS) as [Way, string][]}>{([w, n]) => <button aria-pressed={wayOf(S.state()) === w} onClick={() => { if (wayOf(S.state()) !== w) S.cookIt(w); setOpen(null); }}><Icon id={WAY[w]} />{n}</button>}</For></div></div></Show>
     <Show when={dry()}><Tile k="source" name="Heat" options={named(SOURCES)} /><Show when={!src[pick('source')]?.plate}><Tile k="surface" name="Cooked in or on" options={named(SURFACES, k => !sur[k]!.steamer)} /><Tile k="size" name="Size" options={named(SIZES)} note={inches()} /></Show></Show>
-    <Show when={wet()}><Tile k="burner" name="Heat under the pot" options={[...named(SOURCES, k => src[k]!.open && !src[k]!.plate), ['none', 'None']]} /><Tile k="pot" name="Pot" options={named(SURFACES, k => sur[k]!.deep || !!sur[k]!.steamer && on('steam'))} /></Show>
+    <Show when={wet()}><Tile k="burner" name="Heat under the pot" options={named(SOURCES, k => !src[k]!.plate)} choose={flame} /><Tile k="pot" name="Pot" options={named(SURFACES, k => sur[k]!.deep || !!sur[k]!.steamer && on('steam'))} /></Show>
     <Tile k="form" name="Shape" options={Object.entries(FORM)} />
     <button class="tool" aria-pressed={on('mixer')} onClick={() => S.flip('bread:mixer', !on('mixer'))}><Icon id={on('mixer') ? 'mixer' : 'hands'} /><span class="soft">Mixing</span><b>{on('mixer') ? 'Stand mixer' : 'By hand'}</b></button>
   </div>

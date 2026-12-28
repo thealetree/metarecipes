@@ -46,3 +46,9 @@
 - **Rustic loaf.** Van: nobody knows it as country sourdough. Renamed, first in the grid, with its own whole-loaf drawing. Loaves come first.
 - **Knobs turn both ways.** Up is the same as right, down the same as left. A finger still turns them sideways only, so a vertical swipe scrolls the page.
 - **Pinning.** One knob can be the main goal. The solver holds it within about a point while other knobs turn, and wins it back after an ingredient, oven, pan or blend changes. A change made by hand stays as set. Time limits, safety and "no recipe that can't be made" still beat the pin. A goal out of reach stays visible as a hollow mark. Picking a new food clears it.
+
+## Dec 28: doorways between foods
+- **Why.** Van: noodles never became dumplings, a loaf or crackers, and couldn't go in an oven. Knobs only moved amounts, so every food was a walled room.
+- **Doorways.** A knob stops at its limit and a small card says what pushing on would change. The next push the same way goes through; one doorway per push. Turning back before letting go, or Undo, returns the exact recipe. This replaces the list of suggestions, and the old rule that a knob never adds, removes or swaps anything: now it can, but only after saying so.
+- **Where they lead.** `packs/bread/src/doors.ts` offers the smallest real change that helps: one ingredient in or out, the same dough cooked another way, or part of the way to the closest known food. Locks and a pinned knob count. Weights there are judgment, checked by reading the results for every food.
+- **Cooking is a main choice.** Boiled, steamed, baked, griddled, fried, or boiled then baked. Choosing an oven for a pot of noodles bakes them.
