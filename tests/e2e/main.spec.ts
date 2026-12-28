@@ -463,3 +463,9 @@ for (const [w, across] of [[360, 2], [1280, 4]] as const) test(`the welcome page
   expect(new Set(at.map(b => Math.round(b.x))).size).toBe(across);
   await tiles.filter({ hasText: 'Use my pantry' }).click(); await expect(page.getByRole('dialog', { name: 'Your pantry' })).toBeVisible(); await page.keyboard.press('Escape'); await tiles.filter({ hasText: 'Surprise me' }).click(); await expect(page.locator('.knobs')).toBeVisible();
 });
+for (const [w, scheme] of [[360, 'light'], [360, 'dark'], [1280, 'light'], [1280, 'dark']] as const) test(`welcome colors run edge to edge with no gaps at ${w}, ${scheme}`, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' }); await page.setViewportSize({ width: w, height: 800 }); await page.goto('./'); await page.waitForTimeout(500);
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/bands-${w}-${scheme}.png`, fullPage: true });
+  const r = await page.evaluate(() => { const s = [...document.querySelectorAll('.welcome .how > section')], box = s.map(x => x.getBoundingClientRect()); const page = document.body.getBoundingClientRect().width; /* The page keeps room for a scrollbar, so the body is the full width there is. */ return { side: Math.max(0, document.documentElement.scrollWidth - innerWidth), full: box.every(b => b.left === 0 && Math.abs(b.width - page) < 1), joined: box.slice(1).every((b, i) => Math.abs(b.top - box[i]!.bottom) < 1), colors: new Set(s.map(x => getComputedStyle(x).backgroundColor)).size, edges: new Set([...document.querySelectorAll('.edge path')].map(x => x.getAttribute('d'))).size }; });
+  expect(r).toEqual({ side: 0, full: true, joined: true, colors: 3, edges: 3 });
+});
