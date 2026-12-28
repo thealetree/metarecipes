@@ -129,8 +129,10 @@ export function* tracing(pack: Pack, base: State, trait: Id, step = 2, ways: num
         held.add(i); n = safe; here = at(n); goal -= dir * step;
         continue;
       }
+      // Cooking in one more batch adds time all at once, so look between the stops as well as at them.
+      const back = out.at(-1)!.n;
+      if (roomy && [.25, .5, .75, 1].some(t => at(back.map((x, i) => x + t * (n[i]! - x))).late > 0.012)) break;
       if (gain > 0.02) { out.push({ n, value }); was = here; still = 0; } else if (++still > 5) break;
-      if (roomy && here.late > 0.012) { out.pop(); break; }
       yield;
     }
   }

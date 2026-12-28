@@ -1,6 +1,6 @@
 import { batch, createMemo, createSignal } from 'solid-js';
-import { along, applyFix, begin, change, control, copy, settle, toggle, trace, type Blocker, type Fix, type Id, type Note, type Pack, type Session, type State, type Suggestion, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, LANDMARKS, nearest, type Landmark } from '../../packs/bread/src/index.ts';
+import { along, applyFix, begin, blend, change, control, copy, settle, toggle, trace, type Blocker, type Fix, type Id, type Note, type Pack, type Session, type State, type Suggestion, type Track } from '../../packages/engine/src/index.ts';
+import { bread, build, LANDMARKS, nearest, repan, type Landmark } from '../../packs/bread/src/index.ts';
 import type { Ask, Reply } from './worker.ts';
 
 const KEEP = 'metarecipes-current';
@@ -16,7 +16,10 @@ function restore(): Saved {
   } catch { /* nothing saved, or it can't be read */ }
   return { v: 1, state: build(bread, first), knobs: first.knobs, cook: null };
 }
+const had = (() => { try { return localStorage.getItem(KEEP) !== null; } catch { return false; } })();
 const saved = restore();
+/** Whether there is a recipe from before to go back to. */
+export const [begun, setBegun] = createSignal(had);
 
 export const [state, setState] = createSignal<State>(saved.state);
 export const [knobs, setKnobs] = createSignal<Id[]>(saved.knobs);
@@ -51,7 +54,7 @@ function rebase() {
   version++; tracks = new Map();
   ask(pathfinder, { kind: 'base', version, base: state(), ahead: problem() ? [] : knobs() });
   const c = cook();
-  try { localStorage.setItem(KEEP, JSON.stringify({ v: 1, state: state(), knobs: knobs(), cook: c } satisfies Saved)); } catch { /* private window: carry on unsaved */ }
+  if (begun()) try { localStorage.setItem(KEEP, JSON.stringify({ v: 1, state: state(), knobs: knobs(), cook: c } satisfies Saved)); } catch { /* private window: carry on unsaved */ }
 }
 
 type Hold = { trait: Id; base: State; target: number; track: Track | null };
@@ -78,7 +81,7 @@ helper.onmessage = ({ data: r }: MessageEvent<Reply>) => {
 /* ---------- changes ---------- */
 const snap = (): Snap => ({ state: state(), knobs: knobs() });
 function remember(s: Snap) { setPast(p => [...p.slice(-99), s]); setAhead([]); }
-function clear() { setTurned(null); setAsked(null); setNotes([]); setStuck(null); setThinking(false); }
+function clear() { setMix(null); setTurned(null); setAsked(null); setNotes([]); setStuck(null); setThinking(false); }
 
 export function grab(trait: Id) {
   if (hold) release(true);
@@ -134,11 +137,11 @@ function bring(id: Id): Id[] {
   return now.map(x => (x === dull ? k : x));
 }
 export function flip(id: Id, on: boolean) { const r = toggle(bread, state(), id, on); go(r.state, r.notes, snap(), on ? bring(id) : knobs()); }
-export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const r = settle(bread, s); go(r.state, r.notes); }
+export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const r = settle(bread, k === 'surface' || k === 'size' || k === 'source' ? repan(state(), s) : s); go(r.state, r.notes); }
 export function lock(id: Id) { const s = copy(state()); s.locks = s.locks.includes(id) ? s.locks.filter(x => x !== id) : [...s.locks, id]; setState(s); rebase(); }
 export function fix(f: Fix) { const r = applyFix(bread, state(), f); go(r.state, r.notes); }
 export function take(x: Suggestion) { const t = stuck()?.trait ?? null; go(x.state); setTurned(t); }
-export function open(l: Landmark) { go(build(bread, l), [], snap(), l.knobs); setBefore(state()); }
+export function open(l: Landmark) { setBegun(true); go(build(bread, l), [], snap(), l.knobs); setBefore(state()); }
 /** Back to the food as it first came. */
 export const reset = () => open(name().l);
 export function scaleTo(flour: number) { const s = copy(state()); s.scale = { by: 'flour', value: Math.min(5000, Math.max(50, flour)) }; go(s); }
@@ -148,6 +151,7 @@ export function redo() { const n = ahead().at(-1); if (!n) return; const now = s
 
 /** Somewhere unexpected but makeable, a short walk from one of the known foods. */
 export function surprise() {
+  setBegun(true);
   const l = LANDMARKS[Math.floor(Math.random() * LANDMARKS.length)]!;
   let s = build(bread, l);
   const extras = ['wholeWheat', 'spelt', 'rye', 'seeds', 'herbs', 'honey', 'starter', 'malt', 'semolina', 'milk'].sort(() => Math.random() - .5).slice(0, 2);
@@ -156,6 +160,28 @@ export function surprise() {
   const t = along(bread, s, trace(bread, s, knob, 5), now + (now > 50 ? -1 : 1) * (15 + Math.random() * 20));
   go(bread.problem(t) ? s : t, [], snap(), l.knobs); setBefore(state());
 }
+
+/* ---------- blending: a slide from this recipe toward another food ---------- */
+export type Mix = { from: State; name: Landmark; to: Landmark; goal: State; knobs: Id[]; t: number };
+export const [mix, setMix] = createSignal<Mix | null>(null);
+let slide: Snap | null = null;
+export function blendWith(l: Landmark) {
+  const from = state(), here = name().l;
+  setBegun(true); clear();
+  setMix({ from, name: here, to: l, goal: build(bread, l), knobs: knobs(), t: 0 });
+  slideTo(.5); slid();
+}
+export function slideTo(t: number) {
+  const m = mix(); if (!m) return;
+  if (!slide) { slide = snap(); setBefore(state()); setTurned(null); setAsked(null); setNotes([]); setStuck(null); }
+  batch(() => { setMix({ ...m, t }); setState(blend(bread, m.from, m.goal, t)); });
+}
+export function slid() {
+  const m = mix(), b = slide; slide = null;
+  if (!m || !b) return;
+  remember(b); setKnobs(m.t > .5 ? m.to.knobs : m.knobs); rebase();
+}
+export const stopBlend = () => setMix(null);
 
 /* ---------- time: a ceiling. Lowering it shortens the food; raising it only makes room. ---------- */
 export const LEAST = 15, MOST = 5760;
@@ -186,10 +212,16 @@ export function releaseTime() {
 const WORDS: Record<Id, [string, string]> = { stretchiness: ['stretchier', 'less stretchy'], chewiness: ['chewier', 'softer'], airiness: ['airier', 'denser'], tenderness: ['more tender', 'firmer'], moistness: ['moister', 'drier'], flakiness: ['flakier', 'less flaky'],
   silkiness: ['silkier', 'rougher'], thickness: ['thicker', 'thinner'], crispness: ['crisper', 'less crisp'], browning: ['darker', 'paler'], tanginess: ['tangier', 'milder'], sweetness: ['sweeter', 'less sweet'], richness: ['richer', 'leaner'], earthiness: ['earthier', 'plainer'], smokiness: ['smokier', 'less smoky'] };
 export const name = createMemo<{ l: Landmark; about: string }>(old => {
-  const near = nearest(bread, state());
+  const near = nearest(bread, state()), m2 = mix();
+  if (m2 && m2.name !== m2.to) {
+    const [a, b] = m2.t < .5 ? [m2.name, m2.to] : [m2.to, m2.name], share = Math.min(m2.t, 1 - m2.t);
+    return { l: a, about: share < .03 ? a.about : share > .42 ? `halfway to ${b.name}` : share > .2 ? `drifting toward ${b.name}` : `with a hint of ${b.name}` };
+  }
   // Hold on to the current name until another is clearly closer, so it never flickers between two.
-  const was = old && near.find(x => x.l === old.l), here = was && was.distance < near[0]!.distance + 2.5 ? was : near[0]!;
+  const was = old && near.find(x => x.l === old.l), here = was && was.distance < near[0]!.distance + 1 ? was : near[0]!;
   const m = feel(), off = Object.keys(WORDS).map(k => ({ k, d: m[k]! - here.typical[k]! })).filter(x => Math.abs(x.d) > 5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 2);
+  const next = near.find(x => x.l !== here.l)!, drift = here.distance > 4 && next.distance < here.distance * 1.9 ? next.l.name : '';
+  if (drift) return { l: here.l, about: `${off[0] ? `${WORDS[off[0].k]![off[0].d > 0 ? 0 : 1]}, ` : ''}drifting toward ${drift}` };
   return { l: here.l, about: off.length ? `${off.map(x => WORDS[x.k]![x.d > 0 ? 0 : 1]).join(' and ')}` : here.l.about };
 });
 

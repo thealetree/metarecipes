@@ -31,10 +31,11 @@ export function write(s: State): Step[] {
     let title = '', text = '', cue = '';
     switch (p.id) {
       case 'scald': title = 'Scald some flour'; text = `Take ${weigh(scaldG)} of the flour and the same weight of the ${wetName}. Bring the ${wetName} to a boil, stir in the flour until thick, and let it cool until just warm.`; cue = 'A stiff, smooth paste.'; break;
+      case 'whip': title = 'Whip the eggs'; text = `Whip ${items} ${time}, until pale and tripled in size.`; cue = 'It falls from the whisk in a ribbon that sits on top.'; break;
       case 'autolyse': title = 'Wet the flour'; text = `Stir together ${items}${has(s, 'scald') ? ', with the scalded paste' : ''}. Cover and leave ${time}.`; cue = 'Smoother and stretchier than when you left it.'; break;
       case 'rub': title = 'Rub in the butter'; text = `With cold butter and cool fingers, rub together ${items}.`; cue = 'Loose crumbs, with a few pea-sized pieces left.'; break;
       case 'bind': title = 'Bring it together'; text = uses.length ? `Sprinkle over ${items}. Press together, handling it as little as you can.` : 'Press the crumbs into a ball.'; cue = 'It holds when squeezed, with no dry patches.'; break;
-      case 'mix': title = batter ? 'Mix the batter' : 'Mix'; text = `${has(s, 'butter') && !has(s, 'laminate') ? 'Melt the butter and let it cool a little. ' : ''}Stir together ${items || 'everything so far'}${has(s, 'scald') && !has(s, 'autolyse') ? ', with the scalded paste' : ''}.`; cue = batter ? 'Just combined. Small lumps are fine.' : 'No dry flour left.'; break;
+      case 'mix': title = batter ? 'Mix the batter' : 'Mix'; text = `${has(s, 'butter') && !has(s, 'laminate') ? 'Melt the butter and let it cool a little. ' : ''}${has(s, 'whip') ? 'Gently fold in' : 'Stir together'} ${items || 'everything so far'}${has(s, 'scald') && !has(s, 'autolyse') ? ', with the scalded paste' : ''}.`; cue = batter ? 'Just combined. Small lumps are fine.' : 'No dry flour left.'; break;
       case 'knead': title = 'Knead'; text = `Knead ${time}${has(s, 'mixer') ? ' in the mixer' : ' by hand'}.`; cue = d.wet < .85 ? 'Firm and smooth, not sticky.' : 'Smooth and springy.'; break;
       case 'chill': title = 'Chill'; text = `Wrap it and chill ${time}.`; cue = 'Firm but still able to bend.'; break;
       case 'rest': title = 'Rest'; text = `Cover and rest ${time}.`; cue = batter ? 'Slightly thicker.' : 'It rolls without springing back.'; break;
@@ -45,7 +46,7 @@ export function write(s: State): Step[] {
       case 'shape': title = 'Shape'; text = {
         strands: `Roll out to ${+th.toFixed(1)} mm, dust with flour, and cut into ribbons.`, sheet: `Roll out to ${+th.toFixed(1)} mm and cut to size.`,
         case: `Roll out to ${+th.toFixed(1)} mm, line the tin and prick the base.`, slab: `${uses.length ? `Coat the pan with half of the ${items}, saving the rest for the top. Ease` : 'Oil the pan, then ease'} the ${what} toward the corners.`,
-        ring: 'Divide, roll into balls, then poke a hole through each and widen it.', round: 'Fold the edges under to make a tight round.', disc: `Divide and flatten to ${Math.round(th)} mm rounds.` }[shape];
+        ring: 'Divide, roll into balls, then poke a hole through each and widen it.', round: 'Fold the edges under to make a tight round.', loaf: 'Roll it up snugly and set it in the tin, seam down.', long: 'Ease it into a long loaf, keeping the air in.', disc: `Divide and flatten to ${Math.round(th)} mm rounds.` }[shape];
         cue = shape === 'slab' ? 'If it springs back, rest it 10 minutes.' : 'Even all over.'; break;
       case 'proof': title = 'Second rise'; text = `Cover and leave ${time} at ${Math.round(a(s, 'room'))}°F.`; cue = 'Puffy. A gentle poke springs back slowly.'; break;
       case 'heat': {
@@ -66,7 +67,7 @@ export function write(s: State): Step[] {
         if (has(s, 'fry')) safety.push('Stay with hot oil. If it smokes, turn it off. If it catches fire, cover it with a lid and never use water.');
         break;
       }
-      case 'boil': title = 'Boil'; text = `Boil ${span(a(s, 'boil'))}${dryMinutes(s) ? ', turning once, then drain' : ', then drain'}.`; cue = dryMinutes(s) ? 'A slightly puffed, shiny skin.' : 'Tender, with no raw white line in the middle.'; break;
+      case 'boil': title = 'Boil'; text = `${has(s, 'bath') ? `Stir ${Math.round(a(s, 'bath') * 10)} g baking soda into each liter of water, a little at a time because it foams. ` : ''}Boil ${span(a(s, 'boil'))}${dryMinutes(s) ? ', turning once, then drain' : ', then drain'}.`; cue = dryMinutes(s) ? 'A slightly puffed, shiny skin.' : 'Tender, with no raw white line in the middle.'; break;
       case 'steam': title = 'Steam'; text = `Steam ${time}, with space between pieces.`; cue = 'Puffed and springy.'; break;
       case 'top': title = 'Finish the top'; text = `${uses.length ? `Add ${items}` : ''}${uses.length && shape === 'slab' && has(s, 'topOil') ? ', and drizzle over the saved oil' : uses.length ? '' : 'Drizzle over the saved oil and dimple the dough with your fingertips'}.`; cue = 'An even coat.'; break;
       case 'cook': {

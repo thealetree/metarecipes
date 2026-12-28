@@ -13,4 +13,5 @@ export const amount = (id: Id, v: number) => { const c = bread.controls.find(c =
   case 'sets': case 'folds': return `${Math.max(1, Math.round(v))} time${Math.round(v) > 1 ? 's' : ''}`; case 'mm': return `${v < 10 ? v.toFixed(1) : Math.round(v)} mm`; case 'ft': return `${(Math.round(v / 100) * 100).toLocaleString()} ft`;
   case '': return ''; default: return `${v < 10 ? +v.toFixed(1) : Math.round(v)}%`; } };
 export const list = (x: string[]) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} and ${x.at(-1)}`);
-export const FORM: Record<string, string> = { strands: 'Noodles', sheet: 'Flat sheets', case: 'Pastry case', slab: 'Pan of dough', ring: 'Rings', round: 'Round loaf or balls', disc: 'Flat rounds' };
+export const FORM: Record<string, string> = { strands: 'Noodles', sheet: 'Flat sheets', case: 'Pastry case', slab: 'Pan of dough', ring: 'Rings', round: 'Round loaf or balls', loaf: 'Loaf in a tin', long: 'Long loaf', disc: 'Flat rounds' };
+export const cap = (s: string) => s.replace(/^./, x => x.toUpperCase());

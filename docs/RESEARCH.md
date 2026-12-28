@@ -89,3 +89,13 @@ Percent of flour weight. An egg counts as 50 g without shell, baking powder as 4
 - A measured curve for gas in dough against temperature.
 - Numbers for tenderness or flakiness against fat, beyond patents.
 - An official US source on bursting rocks.
+
+## Typical recipes, from many cooks
+
+Each of the 37 foods starts from the middle of many published recipes instead of one source. 308 recipes from 21 sites were kept; every link is in [recipes.json](recipes.json).
+
+- **Method:** each ingredient was converted to grams, then to percent of all flour, counting the flour inside a starter. Recipes that were the wrong food, or far too wet or dry to be it, were left out. Starting amounts sit near the middle of what is left, adjusted by judgment so each one makes a coherent recipe.
+- **Spread:** `packs/bread/src/typical.ts` keeps the middle half of what cooks use. Tests check every food against it, with some leeway, when at least six recipes were read.
+- **Few recipes, so treat as first guesses:** roti (4), paratha (5), bannock (5), pretzels (2), sodaBread (3), croissants (1), sponge (5), doughnuts (5).
+- **Not read:** sites that refuse automated reading. Buttermilk and yogurt are modeled as milk plus acid.
+- **Vessels and heat sources:** their heat storage, conduction and steam values are reasoned estimates, not measurements.

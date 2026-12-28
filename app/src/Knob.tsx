@@ -1,4 +1,4 @@
-import { createSignal, Show } from 'solid-js';
+import { createSignal, createUniqueId, Show } from 'solid-js';
 import { glide } from './motion.ts';
 
 const point = (v: number, r: number) => { const a = (135 + 2.7 * v) * Math.PI / 180; return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`; };
@@ -11,6 +11,7 @@ export function Knob(p: Props) {
   const [typing, setTyping] = createSignal(false);
   const words = (v: number) => (p.show ? p.show(v) : String(Math.round(v)));
   let start: { x: number; v: number; id: number; moved: boolean } | null = null, keys = 0, goal = 0, box!: HTMLDivElement;
+  const clip = createUniqueId();
   const moved = () => Math.abs(at() - p.was) > .6;
   const arc = () => { const lo = Math.min(at(), p.was), hi = Math.max(at(), p.was); return `M${point(lo, 46)}A46 46 0 ${hi - lo > 66.6 ? 1 : 0} 1 ${point(hi, 46)}`; };
   const endKeys = () => { clearTimeout(keys); if (keys) { keys = 0; p.release(); } };
@@ -26,7 +27,10 @@ export function Knob(p: Props) {
       onKeyDown={e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10, Home: -100, End: 100 }[e.key]; if (d) { e.preventDefault(); nudge(d); } else if (e.key === 'Enter') { e.preventDefault(); endKeys(); setTyping(true); } }}
       onBlur={endKeys}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle class="disc" cx="50" cy="50" r="40" />
+        <clipPath id={clip}><circle cx="50" cy="50" r="40" /></clipPath><circle class="disc" cx="50" cy="50" r="40" />
+        {/* Fills from the bottom and deepens, so a full knob reads as full from across the page. */}
+        <rect class="fill" clip-path={`url(#${clip})`} x="10" width="80" y={90 - .8 * at()} height={.8 * at()} style={{ '--v': `${at()}%` }} />
+        <Show when={at() > 98.5}><circle class="full" cx="50" cy="50" r="34" /></Show>
         <Show when={moved()}><path class="trail" d={arc()} /></Show>
         <Show when={p.asked !== null}><circle class="goal" cx={point(p.asked!, 46).split(' ')[0]} cy={point(p.asked!, 46).split(' ')[1]} r="3.6" /></Show>
         <path class="notch" d="M79 50H85" transform={`rotate(${135 + 2.7 * at()} 50 50)`} />

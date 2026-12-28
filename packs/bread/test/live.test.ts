@@ -4,6 +4,7 @@ import { bread, build, LANDMARKS, write } from '../src/index.ts';
 import { composition } from '../src/dough.ts';
 import { PANTRY } from '../../../packages/pantry/src/index.ts';
 
+const food = (id: string) => build(bread, LANDMARKS.find(l => l.id === id)!);
 const foods = LANDMARKS.map(l => ({ l, s: build(bread, l) }));
 /** Ratios from raw weights alone, so the check doesn't trust the engine's own percentages. */
 const ratios = (g: Record<string, number>) => {
@@ -37,17 +38,17 @@ describe('fixing a slip while cooking', () => {
     }
     expect(seen).toBeGreaterThan(30);
   });
-  it('focaccia with 330 g of water instead of 284 g', () => {
-    const s = foods[1]!.s, x = begin(s), out = slipAmount(bread, x, 'bread:water', 330), match = out.find(c => c.kind === 'match')!, leave = out.find(c => c.kind === 'leave')!;
-    expect(match.bigger).toBeCloseTo(330 / 284, 6);
-    expect(match.add['bread:plainFlour']).toBeCloseTo(360 * (330 / 284 - 1), 3);
+  it('focaccia with 350 g of water instead of 308 g', () => {
+    const s = food('focaccia'), x = begin(s), out = slipAmount(bread, x, 'bread:water', 350), match = out.find(c => c.kind === 'match')!, leave = out.find(c => c.kind === 'leave')!;
+    expect(match.bigger).toBeCloseTo(350 / 308, 6);
+    expect(match.add['bread:plainFlour']).toBeCloseTo(200 * (350 / 308 - 1), 3);
     expect(match.state.amount['bread:thick']).toBeGreaterThan(25);
     expect(leave.add).toEqual({}); expect(leave.shift['airiness']).toBeGreaterThan(0); expect(leave.shift['crispness']).toBeLessThan(0);
-    const y = accept(x, match, 'bread:water', 330);
+    const y = accept(x, match, 'bread:water', 350);
     expect(y.actual).toHaveLength(1); expect(undo(y).now).toEqual(s);
   });
   it('a rise that ran twice as long, and an oven that ran cool', () => {
-    const s = foods[1]!.s, plan = bread.plan(s).map(p => p.id);
+    const s = food('focaccia'), plan = bread.plan(s).map(p => p.id);
     const late = slipControl(bread, onStep(begin(s), plan.indexOf('rise')), 'bread:rise', 120);
     expect(late.at(-1)!.kind).toBe('leave');
     for (const c of late) expect(c.state.amount['bread:rise']).toBe(120);
@@ -55,7 +56,7 @@ describe('fixing a slip while cooking', () => {
     expect(bread.minutes(cool[0]!.state)).toBeGreaterThan(bread.minutes(s));
   });
   it('warns instead of guessing when far too much salt goes in', () => {
-    const out = slipAmount(bread, begin(foods[1]!.s), 'bread:salt', 30);
+    const out = slipAmount(bread, begin(food('focaccia')), 'bread:salt', 30);
     expect(out.find(c => c.kind === 'leave')!.beyond).toContain('bread:salt');
   });
 });

@@ -2,8 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SIZES = [[360, 780], [768, 1024], [1280, 900]] as const;
 const errors = (page: Page) => { const e: string[] = []; page.on('pageerror', x => e.push(x.message)); page.on('console', m => m.type() === 'error' && e.push(m.text())); return e; };
-const food = async (page: Page, name: string) => { await page.getByRole('button', { name: 'Find' }).click(); await page.getByRole('button', { name, exact: true }).click(); };
-const FOODS = ['Focaccia', 'Egg noodles', 'Bagels', 'Pancakes', 'Shortcrust'];
+/** Pick a food from the welcome page, or from the name once inside. */
+const food = async (page: Page, name: string) => { const first = page.getByRole('button', { name: 'Pick a food' }); await (await first.count() ? first : page.locator('h1 .name')).click(); await page.getByRole('button', { name, exact: true }).click(); await expect(page.locator('h1')).toHaveText(name); };
+const start = async (page: Page, name = 'Focaccia') => { await page.goto('./'); await food(page, name); };
+const FOODS = ['Focaccia', 'Hand-pulled noodles', 'Bagels', 'Pancakes', 'Shortcrust', 'Campfire bannock', 'Sponge cake'];
 
 for (const [width, height] of SIZES) test(`every food fits at ${width}`, async ({ page }) => {
   const e = errors(page);
@@ -14,7 +16,7 @@ for (const [width, height] of SIZES) test(`every food fits at ${width}`, async (
     await page.waitForTimeout(400);
     const bad = await page.evaluate(() => { const W = document.documentElement.clientWidth, out: string[] = [];
       if (document.documentElement.scrollWidth > W) out.push('page scrolls sideways');
-      for (const n of document.querySelectorAll('main *, header *')) { if (n.closest('svg')) continue; const r = n.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1)) out.push(n.tagName + ' ' + n.textContent!.slice(0, 30)); if (n.matches('button, select, summary, input[type=range]') && r.height && r.height < 43.5) out.push('small ' + n.textContent!.slice(0, 30)); }
+      for (const n of document.querySelectorAll('main *, header *')) { if (n.closest('svg')) continue; const r = n.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1)) out.push(n.tagName + ' ' + n.textContent!.slice(0, 30)); if (n.matches('button:not(dialog *), select, summary, input[type=range]') && r.height && r.height < 43.5) out.push('small ' + n.textContent!.slice(0, 30)); }
       return out; });
     expect(bad, f).toEqual([]);
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/${f.replace(' ', '')}-${width}.png`, fullPage: true });
@@ -52,55 +54,105 @@ for (const slow of [1, 4]) for (const [f, knob] of [['Focaccia', 'Chewiness'], [
   });
 
 test('dragging back in one go restores every amount', async ({ page }) => {
-  await page.goto('./'); const text = () => page.locator('.rows b').allTextContents(), was = await text();
+  await start(page); const text = () => page.locator('.rows b').allTextContents(), was = await text();
   const b = (await page.getByRole('slider', { name: 'Airiness' }).boundingBox())!, x = b.x + 50, y = b.y + 50;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y, { steps: 8 }); await page.waitForTimeout(400); expect(await text()).not.toEqual(was);
   // Four pixels are spent telling a drag from a tap.
   await page.mouse.move(x + 4, y, { steps: 8 }); await page.waitForTimeout(700); expect(await text()).toEqual(was); await page.mouse.up();
 });
 test('works from the keyboard, with undo and redo', async ({ page }) => {
-  await page.goto('./'); const k = page.getByRole('slider', { name: 'Airiness' }), v = async () => Number(await k.getAttribute('aria-valuenow')), a = await v();
+  await start(page); const k = page.getByRole('slider', { name: 'Airiness' }), v = async () => Number(await k.getAttribute('aria-valuenow')), a = await v();
   await k.focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft'); await expect.poll(v).toBe(a - 6);
   await page.waitForTimeout(900); await page.getByRole('button', { name: 'Undo' }).press('Enter'); await expect.poll(v).toBe(a);
   await page.getByRole('button', { name: 'Redo' }).press('Enter'); await expect.poll(v).toBe(a - 6);
   await k.focus(); await page.keyboard.press('Enter'); await page.keyboard.type('55'); await page.keyboard.press('Enter'); await expect.poll(v).toBe(55);
 });
 test('a knob that runs out says why and offers a way on', async ({ page }) => {
-  await page.goto('./'); const k = page.getByRole('slider', { name: 'Airiness' }); await k.focus(); await page.keyboard.press('End');
+  await start(page); const k = page.getByRole('slider', { name: 'Airiness' }); await k.focus(); await page.keyboard.press('End');
   await expect(page.locator('.stuck')).toBeVisible({ timeout: 9000 }); await page.locator('.stuck .row').first().click();
   await expect(page.locator('.stuck')).toHaveCount(0); expect(Number(await k.getAttribute('aria-valuenow'))).toBeGreaterThan(70);
 });
 test('a locked amount holds while a knob turns', async ({ page }) => {
-  await page.goto('./'); const row = page.locator('.rows .row', { hasText: /^Water/ }); await row.click(); await page.getByRole('button', { name: 'Lock' }).click(); const w = await row.locator('b').textContent();
+  await start(page); const row = page.locator('.rows .row', { hasText: /^Water/ }); await row.click(); await page.getByRole('button', { name: 'Lock' }).click(); const w = await row.locator('b').textContent();
   const k = page.getByRole('slider', { name: 'Chewiness' }); await k.focus(); for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight'); await page.waitForTimeout(1200); expect(await row.locator('b').textContent()).toBe(w);
 });
 test('heat: an open fire changes the recipe, and an unsafe pan is refused with a fix', async ({ page }) => {
-  await page.goto('./'); await page.getByRole('button', { name: /^How it’s made/ }).click(); await page.getByLabel('Heat', { exact: true }).selectOption('campfire'); await expect(page.locator('.status')).toContainText('heat only comes from below');
-  // Two things are wrong here: the top won't bake, and the pan can't sit on a flame.
-  await page.getByRole('button', { name: 'Flip it halfway instead' }).click(); await page.getByRole('button', { name: 'Use cast iron pan' }).click(); await expect(page.locator('.status .outline')).toHaveCount(0); await page.getByRole('button', { name: 'Open all steps' }).click(); await expect(page.locator('.steps')).toContainText('carbon monoxide');
+  await start(page); await page.getByRole('button', { name: /^Heat:/ }).click(); await page.getByRole('button', { name: 'Campfire', exact: true }).click(); await expect(page.locator('.status')).toContainText('heat only comes from below');
+  // Too thick to flip, so it offers the one pot that bakes from above, with coals on its lid.
+  await page.getByRole('button', { name: 'Use dutch oven' }).click(); await expect(page.locator('.status .outline')).toHaveCount(0); await page.getByRole('button', { name: 'Open all steps' }).click(); await expect(page.locator('.steps')).toContainText('carbon monoxide');
 });
 test('a slip while cooking updates the rest, and can be undone', async ({ page }) => {
-  await page.goto('./'); await page.getByRole('button', { name: 'Start cooking' }).click(); await page.getByRole('button', { name: /^Water, 284 g/ }).click();
+  await start(page); await page.getByRole('button', { name: 'Start cooking' }).click(); await page.getByRole('button', { name: /^Water, 308 g/ }).click();
   for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'More', exact: true }).click(); await expect(page.locator('.choice').first()).toContainText('more all-purpose flour');
   if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/slip.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Update the recipe' }).click(); await expect(page.getByRole('button', { name: /^Water, 329 g/ })).toBeVisible(); await expect(page.locator('.was').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Update the recipe' }).click(); await expect(page.getByRole('button', { name: /^Water, 353 g/ })).toBeVisible(); await expect(page.locator('.was').first()).toBeVisible();
   if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/cook.png`, fullPage: true });
-  await page.reload(); await expect(page.getByRole('button', { name: /^Water, 329 g/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click(); await expect(page.getByRole('button', { name: /^Water, 284 g/ })).toBeVisible();
+  await page.reload(); await expect(page.getByRole('button', { name: /^Water, 353 g/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click(); await expect(page.getByRole('button', { name: /^Water, 308 g/ })).toBeVisible();
 });
 for (const [scheme, width] of [['dark', 360], ['light', 1280]] as const) test(`mid-turn, ${scheme} at ${width}`, async ({ page }) => {
-  await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await page.goto('./'); const b = (await page.getByRole('slider', { name: 'Chewiness' }).boundingBox())!;
+  await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await start(page); const b = (await page.getByRole('slider', { name: 'Chewiness' }).boundingBox())!;
   await page.mouse.move(b.x + 46, b.y + 46); await page.mouse.down(); await page.mouse.move(b.x - 14, b.y + 46, { steps: 10 }); await page.waitForTimeout(900);
   await expect(page.locator('.knob .trail').nth(1)).toBeVisible(); await expect(page.locator('.steps')).toBeVisible();
   if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/turning-${width}.png`, fullPage: true }); await page.mouse.up();
 });
 test('with reduced motion, connected knobs change at once', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('./'); const k = page.getByRole('slider', { name: 'Richness' }), c = page.getByRole('slider', { name: 'Chewiness' });
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page); const k = page.getByRole('slider', { name: 'Richness' }), c = page.getByRole('slider', { name: 'Chewiness' });
   await k.focus(); for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300);
   expect(await c.locator('text').textContent()).toBe(await c.getAttribute('aria-valuenow'));
 });
 test('surprise me always gives a recipe that works', async ({ page }) => {
-  const e = errors(page); await page.goto('./');
+  const e = errors(page); await start(page);
   for (let i = 0; i < 12; i++) { await page.getByRole('button', { name: 'Surprise me' }).click(); await expect(page.getByRole('button', { name: 'Start cooking' })).toBeVisible(); }
   expect(e).toEqual([]);
+});
+
+test('welcome: greets, never drops you into a recipe, and brings you back to yours', async ({ page }) => {
+  const e = errors(page); await page.goto('./'); await expect(page.locator('.knobs')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Back to my/ })).toHaveCount(0);
+  if (process.env['SHOTS']) for (const w of [360, 1280]) { await page.setViewportSize({ width: w, height: 860 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/welcome-${w}.png`, fullPage: true }); }
+  await page.getByRole('button', { name: 'Tangy' }).click(); await expect(page.getByRole('button', { name: 'Country sourdough' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Pancakes', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Country sourdough' }).click(); await expect(page.locator('.knobs')).toBeVisible();
+  await page.goBack(); await page.getByRole('button', { name: 'Back to my country sourdough' }).click(); await expect(page.locator('h1')).toHaveText('Country sourdough'); expect(e).toEqual([]);
+});
+test('the name opens every food as a picture', async ({ page }) => {
+  await start(page); await page.locator('h1 .name').click(); await expect(page.locator('dialog .card')).toHaveCount(37);
+  expect(await page.locator('dialog .card .art g').count()).toBeGreaterThanOrEqual(37);
+  if (process.env['SHOTS']) for (const [w, h] of [[360, 780], [1280, 900]] as const) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env['SHOTS']}/picker-${w}.png` }); }
+  if (process.env['SHOTS']) { await page.addStyleTag({ content: 'dialog{height:3400px!important;position:absolute!important}' }); await page.setViewportSize({ width: 1280, height: 3400 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env['SHOTS']}/gallery.png` }); }
+  await page.keyboard.press('Escape'); await expect(page.locator('dialog .card')).toHaveCount(0); await expect(page.locator('h1')).toHaveText('Focaccia');
+});
+test('blending slides from one food to another, and the name follows', async ({ page }) => {
+  const e = errors(page); await start(page); await page.getByRole('button', { name: 'Blend with another food' }).click(); await page.getByRole('button', { name: 'Brioche', exact: true }).click();
+  const s = page.getByRole('slider', { name: /^Blend from/ }), h = page.locator('h1'); await expect(page.locator('.hero > p')).toContainText('halfway');
+  if (process.env['SHOTS']) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env['SHOTS']}/blend.png`, fullPage: true }); }
+  await s.fill('10'); await expect(h).toHaveText('Focaccia'); await expect(page.locator('.hero > p')).toContainText('hint of brioche');
+  await s.fill('30'); await expect(page.locator('.hero > p')).toContainText('drifting toward brioche');
+  await s.fill('100'); await expect(h).toHaveText('Brioche'); await page.waitForTimeout(500); await expect(page.locator('.rows b').nth(1)).not.toHaveText('');
+  for (let v = 0; v <= 100; v += 10) { await s.fill(String(v)); await expect(page.locator('.status .outline')).toHaveCount(0); } expect(e).toEqual([]);
+});
+test('knobs alone can steer it into another food', async ({ page }) => {
+  await start(page, 'Pancakes'); const k = page.getByRole('slider', { name: 'Thickness' }); await k.focus(); await page.keyboard.press('Home'); await expect(page.locator('h1')).toHaveText('Crêpes', { timeout: 6000 });
+});
+test('oven, vessel and size are in plain sight, and change the recipe', async ({ page }) => {
+  await start(page); const thick = page.locator('.row', { hasText: /^Thickness/ }).locator('b'), was = await thick.textContent();
+  await page.getByRole('button', { name: /^Size:/ }).click(); await page.getByRole('button', { name: 'Large', exact: true }).click(); await expect(thick).not.toHaveText(was!);
+  await page.getByRole('button', { name: /^Cooked in or on:/ }).click(); await expect(page.locator('.shelf button')).toHaveCount(21);
+  if (process.env['SHOTS']) { await page.waitForTimeout(300); await page.locator('section[aria-label="Heat and tools"]').screenshot({ path: `${process.env['SHOTS']}/vessels.png` }); }
+  await page.getByRole('button', { name: 'Cast iron pan', exact: true }).click(); await page.getByRole('button', { name: /^Heat:/ }).click();
+  if (process.env['SHOTS']) { await page.waitForTimeout(300); await page.locator('section[aria-label="Heat and tools"]').screenshot({ path: `${process.env['SHOTS']}/heat.png` }); }
+  await page.getByRole('button', { name: 'Convection oven', exact: true }).click(); await page.getByRole('button', { name: 'Open all steps' }).click(); await expect(page.locator('.steps')).toContainText(/convection oven/i);
+  const box = async (n: string) => (await page.locator(`section[aria-label="${n}"]`).boundingBox())!; const a = await box('What’s in it'), b = await box('Heat and tools'), c = await box('Recipe');
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1); expect(b.y + b.height).toBeLessThanOrEqual(c.y + 1); await expect(page.locator('body')).not.toContainText('Contains wheat');
+});
+for (const width of [360, 1280]) test(`timeline parts lift and explain themselves at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); await start(page); const seg = page.locator('.seg'), n = await seg.count(); await seg.first().scrollIntoViewIfNeeded();
+  for (let i = 0; i < n; i++) { await seg.nth(i).hover(); await expect(page.locator('.seg.up')).toHaveCount(1); await page.waitForTimeout(260); const t = (await page.locator('.tip').boundingBox())!; expect(t.x).toBeGreaterThanOrEqual(0); expect(t.x + t.width).toBeLessThanOrEqual(width);
+    expect(await seg.nth(i).locator('i').evaluate(x => new DOMMatrix(getComputedStyle(x).transform).m42)).toBeLessThan(-5); }
+  const rise = page.getByRole('button', { name: /^First rise, / }); await rise.click(); const was = await rise.getAttribute('aria-label'); await page.locator('.tip input').fill('700'); await expect(rise).not.toHaveAttribute('aria-label', was!);
+  if (process.env['SHOTS']) await page.locator('.recipe').screenshot({ path: `${process.env['SHOTS']}/timeline-${width}.png` });
+  await page.keyboard.press('Escape'); await expect(page.locator('.tip')).toHaveCount(0);
+});
+test('a knob fills with its value', async ({ page }) => {
+  await start(page, 'Butter cake'); const f = page.locator('.knob', { hasText: 'Sweetness' }).locator('.fill'), low = page.locator('.knob', { hasText: 'Airiness' }).locator('.fill');
+  expect(Number(await f.getAttribute('height'))).toBeGreaterThan(75); expect(Number(await low.getAttribute('height'))).toBeLessThan(50); expect(await f.evaluate(x => getComputedStyle(x).fill)).not.toBe(await low.evaluate(x => getComputedStyle(x).fill));
 });

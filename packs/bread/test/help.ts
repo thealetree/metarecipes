@@ -3,6 +3,9 @@ import { applyFix, type State } from '../../../packages/engine/src/index.ts';
 import { bread, build, LANDMARKS, write } from '../src/index.ts';
 
 export const foods = LANDMARKS.map(l => ({ l, s: build(bread, l) }));
+export const food = (id: string) => foods.find(x => x.l.id === id)!.s;
+/** Every nth food, so slow checks can run side by side in separate files. */
+export const part = (n: number, of: number) => foods.filter((_, i) => i % of === n);
 export const rng = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /** Follow the offered fixes until the recipe works. Fails if they go in circles. */

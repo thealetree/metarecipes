@@ -1,4 +1,4 @@
-import { copy } from './state.ts';
+import { copy, settle } from './state.ts';
 import { restore } from './solve.ts';
 import type { Id, Pack, State } from './types.ts';
 
@@ -46,7 +46,16 @@ function adjust(pack: Pack, x: Session, from: State, fixed: Set<Id>, had: Record
   const only = new Set(pack.controls.filter(c => !fixed.has(c.id) && !mine.has(c.id)).map(c => c.id));
   const want = pack.measure(x.recipe), miss = (s: State) => { const m = pack.measure(s); return Object.keys(want).reduce((t, k) => t + (want[k]! - m[k]!) ** 2, 0); };
   if (outside(pack, from).length) return null;
-  const s = restore(pack, from, want, only);
+  // Whatever is done stays as it was: step back until nothing already finished would have to change.
+  const goal = restore(pack, from, want, only), at = (k: number) => {
+    const t = copy(from);
+    for (const id of only) t.amount[id] = from.amount[id]! + (goal.amount[id]! - from.amount[id]!) * k;
+    const u = settle(pack, t).state;
+    return [...fixed, ...mine].every(id => Math.abs(u.amount[id]! - from.amount[id]!) < 1e-7) ? u : null;
+  };
+  let s = at(1);
+  for (let k = .8; !s && k > .1; k -= .2) s = at(k);
+  if (!s) return null;
   return miss(s) < miss(from) * .85 && miss(from) - miss(s) > 4 ? choice(pack, x, 'adjust', s, had, inside) : null;
 }
 

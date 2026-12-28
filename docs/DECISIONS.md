@@ -32,3 +32,12 @@
 - **Time available** is a ceiling: raising it only makes room, lowering it shortens the recipe.
 - **Solid 1.9**, because the Vite plugin doesn't support Solid 2 yet.
 - **"How it's made"** stays one line until opened, to keep the approved calm page.
+
+## Dec 27, 2026: Van's review of the first main screen
+- The site opens on a welcome page, never inside a recipe. The recipe lives at `#bread`.
+- The food's name opens a picture grid of every food. The Find menu is gone, and so is the "Contains wheat" line.
+- Any food can be blended toward any other. Amounts fade; shapes, tools and techniques change over halfway.
+- Order down the page: knobs, what's in it (two columns when there's room), heat and tools, recipe.
+- Heat source, cooking vessel, vessel size, pot, shape and mixing are always visible.
+- Knobs fill from the bottom and deepen with their value; a maxed knob is solid with a ring.
+- Timeline parts lift with a small popup. Clicking keeps it open, and waits can be changed there.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { change, copy, settle } from '../../../packages/engine/src/index.ts';
 import { bread, SOURCES, SURFACES, write } from '../src/index.ts';
-import { foods, mend, steps } from './help.ts';
+import { food, foods, mend, steps } from './help.ts';
 
 describe('heat', () => {
   const pairs = Object.keys(SOURCES).flatMap(source => Object.keys(SURFACES).map(surface => ({ source, surface })));
@@ -26,18 +26,18 @@ describe('heat', () => {
     expect(fine).toBeGreaterThan(0);
   });
   it('refuses bagels with no pot', () => {
-    const s = copy(foods[2]!.s); s.pick['burner'] = 'none';
+    const s = copy(food('bagels')); s.pick['burner'] = 'none';
     expect(bread.problem(s)?.text).toMatch(/pot/);
   });
   it('sets a fan oven 25 degrees lower', () => {
-    const s = copy(foods[1]!.s); s.pick['source'] = 'convection';
-    expect(write(s).find(x => x.id === 'heat')!.text).toMatch(/450°F/);
+    const s = copy(food('focaccia')); s.pick['source'] = 'convection';
+    expect(write(s).find(x => x.id === 'heat')!.text).toMatch(/410°F/);
   });
   it('changing one amount directly keeps its value', () => {
-    expect(change(bread, foods[1]!.s, 'bread:water', 70).state.amount['bread:water']).toBe(70);
+    expect(change(bread, food('focaccia'), 'bread:water', 70).state.amount['bread:water']).toBe(70);
   });
   it('never offers coals on a lid indoors', () => {
-    const s = copy(foods[4]!.s); Object.assign(s.pick, { source: 'electric', surface: 'dutchOven' });
+    const s = copy(food('shortcrust')); Object.assign(s.pick, { source: 'electric', surface: 'dutchOven' });
     expect(bread.problem(s)?.fix.pick?.['source']).toBe('home');
   });
 });
