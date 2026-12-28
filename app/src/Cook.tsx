@@ -6,7 +6,7 @@ import { units } from './units.ts';
 import { amount, list, nameOf, say, time, weight } from './words.ts';
 import { Rate } from './Log.tsx';
 import { Timeline } from './Timeline.tsx';
-import { lit, startTimer, timers } from './Timers.tsx';
+import { HEAT, heatIn, lit, startTimer, timed, timers } from './Timers.tsx';
 
 const TITLE = { match: 'Match it', topUp: 'Top it up', adjust: 'Adjust what’s left', leave: 'Leave it' };
 /** Cooking, one step at a time, with a way to fix whatever goes differently. */
@@ -16,8 +16,7 @@ export function Cook() {
   const [ticked, setTicked] = createSignal<ReadonlySet<Id>>(new Set<Id>());
   const [slip, setSlip] = createSignal<{ id: Id; planned: number; actual: number } | null>(null);
   const move = (d: number) => { setTicked(new Set<Id>()); keepCooking(onStep(x(), x().step + d)); scrollTo(0, 0); };
-  // Worth timing: anything with a real wait or time on the heat. When cooking goes by look, it rings early, as a nudge to check.
-  const timed = () => { const s = step(), m = s.id === 'heat' ? 0 : s.id === 'cook' ? s.minutes * .9 : s.minutes; return (s.wait || ['cook', 'covered', 'boil', 'steam', 'knead', 'whip'].includes(s.id)) && m >= .25 ? (m < 1 ? m : Math.round(m)) : null; };
+  const running = (of: string, name: string) => timers().some(t => t.of === of || t.name === name);
   // What else can go differently: how long a wait ran, or how hot the oven really was.
   const other = () => { const p = bread.plan(x().now)[x().step]; return p?.sets.find(id => ['min', 'h', '°F'].includes(controlOf(id).unit)); };
   const [over, setOver] = createSignal(false);
@@ -28,8 +27,8 @@ export function Cook() {
       <h1>{step().title}</h1>
       <p class="lead">{step().text}</p><p class="soft">{step().cue}</p>
       <For each={step().safety}>{s => <p class="care">{s}</p>}</For>
-      <Show when={timed()}>{m => <Show when={!timers().some(t => t.name === step().title)} fallback={<p class="soft hint">The timer is running below.</p>}><button class="outline clock" data-tip="timer" onClick={() => startTimer(step().title, m())}>Start a {time(m())} timer</button></Show>}</Show>
-      <Show when={(step().heatIn ?? 0) >= 2 && !timers().some(t => t.name === 'Start the heat')}><button class="link" data-tip="timer" onClick={() => startTimer('Start the heat', Math.round(step().heatIn!))}>Remind me to start the heat</button></Show>
+      <Show when={timed(step())}>{m => <Show when={!running(step().id, step().title)} fallback={<p class="soft hint">The timer is running below. It follows the recipe if this step changes.</p>}><button class="outline clock" data-tip="timer" onClick={() => startTimer(step().title, m(), step().id)}>Start a {time(m())} timer</button></Show>}</Show>
+      <Show when={heatIn(step()) !== null && !running(HEAT + step().id, 'Start the heat')}><button class="link" data-tip="timer" onClick={() => startTimer('Start the heat', heatIn(step())!, HEAT + step().id)}>Remind me to start the heat</button></Show>
       <Show when={step().uses.length}><ul class="rows">
         <For each={step().uses}>{u => <li class="tick"><label><input type="checkbox" checked={ticked().has(u.id)} onChange={e => { const n = new Set(ticked()); e.currentTarget.checked ? n.add(u.id) : n.delete(u.id); setTicked(n); }} /><span>{u.name}</span></label>
           <Show when={Math.abs(u.grams - orig()[u.id]!) > .05}><span class="was">was {weight(orig()[u.id]!, u.id)}</span></Show>

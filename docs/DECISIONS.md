@@ -102,6 +102,8 @@
 
 ## Timers
 - Timers survive a reload, but the page must stay open to ring. A static site can't wake a closed phone.
+- A timer belongs to its step. If the recipe changes how long that step takes, the timer moves by the same amount. Time already passed, and any added or taken off by hand, still counts. When cooking ends, its timers stop following.
+- Moving a timer by hand never changes the recipe. "Took longer or shorter?" does that.
 - The screen stays awake while cooking or timing, where the browser allows it.
 
 ## Bake log

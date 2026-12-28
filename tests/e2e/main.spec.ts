@@ -406,6 +406,33 @@ test('timers keep counting across steps and visits, and say when they are done',
   await page.clock.fastForward(4 * 36e5); await page.clock.runFor(1000); await expect(t.getByRole('timer')).toHaveText('Time’s up'); await expect(t.getByRole('alert')).toContainText('Time’s up'); await t.getByRole('button', { name: /^OK/ }).click(); await expect(t).toHaveCount(0); expect(e).toEqual([]);
 });
 
+const seconds = (s: string) => s.split(':').reduce((n, x) => n * 60 + +x, 0);
+test('a timer follows the recipe when its step changes, and can be moved by hand', async ({ page }) => {
+  await page.clock.install(); const e = errors(page); await start(page); await page.getByRole('button', { name: 'Start cooking' }).click();
+  const go = page.getByRole('button', { name: /^Start a .* timer$/ }), other = page.getByRole('button', { name: 'Took longer or shorter?' }); for (let i = 0; i < 8 && !(await go.count() && await other.count()); i++) await page.locator('.next .solid').click();
+  await go.click(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60000)); const t = page.locator('.timer'), left = async () => seconds(await t.getByRole('timer').innerText()), first = await left();
+  // By hand, and the button keeps its focus.
+  const plus = t.getByRole('button', { name: /^\+\d+ min/ }), by = 60 * +/\d+/.exec(await plus.innerText())![0]!; await plus.focus(); await page.keyboard.press('Enter'); expect(await left()).toBe(first + by); await expect(plus).toBeFocused();
+  // Through the recipe: what was added by hand stays on top.
+  const slip = async (way: 'More' | 'Less', times: number) => { await other.click(); for (let i = 0; i < times; i++) await page.getByRole('button', { name: way, exact: true }).click(); await page.locator('.choice').last().click(); await page.getByRole('button', { name: 'Update the recipe' }).click(); };
+  await slip('More', 2); const longer = await left(); expect(longer).toBeGreaterThan(first + by); await expect(t).toContainText(/min longer now/);
+  await page.getByRole('button', { name: 'Undo' }).click(); expect(await left()).toBe(first + by); await expect(t).toContainText(/min shorter now/);
+  // Paused, it still follows, and stays paused.
+  await t.getByRole('button', { name: /^Pause/ }).click(); await slip('More', 2); expect(await left()).toBe(longer); await expect(t.getByRole('button', { name: /^Resume/ })).toBeVisible(); await t.getByRole('button', { name: /^Resume/ }).click();
+  // Rung, it counts again if the step turns out longer.
+  await page.clock.runFor(longer * 1000 + 1000); await expect(t.getByRole('timer')).toHaveText('Time’s up'); await slip('More', 2); await expect(t.getByRole('timer')).toHaveText(/\d:\d\d/);
+  // Once cooking is over, another recipe leaves it alone.
+  const now = await left(); await page.getByRole('button', { name: 'Close', exact: true }).click(); await page.getByRole('button', { name: 'Start cooking' }).click(); expect(await left()).toBe(now); expect(e).toEqual([]);
+});
+for (const width of [360, 1280]) test(`the countdown is red, centered and fits at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 }); await start(page, 'Rustic loaf'); await page.getByRole('button', { name: 'Start cooking' }).click(); const next = page.locator('.next .solid');
+  for (let i = 0; i < 9 && await page.locator('h1').innerText() !== 'Fridge'; i++) await next.click(); await page.getByRole('button', { name: /^Start a .* timer$/ }).click(); await page.getByRole('button', { name: 'Remind me to start the heat' }).click();
+  await expect(page.locator('.timers')).toHaveCSS('background-color', 'rgb(211, 34, 42)'); await expect(page.locator('.timer b').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+  for (const b of await page.locator('.timer b').all()) { const r = (await b.boundingBox())!; expect(Math.abs(r.x + r.width / 2 - width / 2)).toBeLessThan(9); }
+  expect(await page.evaluate(() => [...document.querySelectorAll('.timers, .timer, .timer *')].filter(n => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline' || n.getBoundingClientRect().right > innerWidth).map(n => n.className))).toEqual([]);
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/timers-${width}.png` });
+});
+
 test('a finished bake is logged, and teaches the knobs, until that is undone', async ({ page }) => {
   const e = errors(page); await start(page, 'Rustic loaf'); const tang = page.locator('.knobs').getByRole('slider', { name: 'Tanginess' }), was = +(await tang.getAttribute('aria-valuenow'))!, water = await amountOf(page, 'Water');
   await page.getByRole('button', { name: 'Start cooking' }).click(); const next = page.locator('.next .solid'); for (let i = 0; i < 25 && await next.innerText() !== 'Done'; i++) await next.click(); await next.click();
