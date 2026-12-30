@@ -408,7 +408,7 @@ test('size and units: scale by servings, flour or the pan, and read it in cups o
 test('eating at a set time says when to start, and can shorten the recipe', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2027, 0, 15, 12, 0)); const e = errors(page); await start(page); await page.getByRole('button', { name: 'Plan for a time' }).click(); const at = page.getByLabel('Eat at');
   await at.fill('2027-01-15T18:00'); await expect(page.locator('.when')).toContainText(/To eat at 6:00.PM, start at/); await expect(page.locator('.steps .at').first()).toBeVisible();
-  await at.fill('2027-01-15T13:30'); await expect(page.locator('.when')).toContainText('It can’t be ready'); await page.getByRole('button', { name: 'Make it quicker' }).click(); await expect(page.locator('.when, .eat').filter({ hasText: /start at|as quick as/ }).first()).toBeVisible();
+  await at.fill('2027-01-15T13:30'); await expect(page.locator('.when')).toContainText('It can’t be ready'); await page.getByRole('button', { name: 'Make it quicker' }).click(); await expect(page.locator('.when, .eat').filter({ hasText: /Start now, eat at 1:30.PM|start at|as quick as/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Clear' }).click(); await expect(page.locator('.when')).toContainText('Start now, eat at'); expect(e).toEqual([]);
 });
 test('one tap rests the dough overnight, and the fridge moves an hour at a time', async ({ page }) => {
@@ -419,6 +419,17 @@ test('one tap rests the dough overnight, and the fridge moves an hour at a time'
   if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/overnight.png`, fullPage: true });
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Undo', exact: true }).click(); await expect(night).toBeVisible(); await expect(rows.getByRole('button', { name: /^First rise/ })).toBeVisible();
   await food(page, 'Shortcrust'); await expect(night).toHaveCount(0); expect(e).toEqual([]);
+});
+test('start now and eat tomorrow: the fridge fills the gap', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 15, 19, 0)); const e = errors(page), when = page.locator('.when'), five = /Start now, eat tomorrow at 5:00.PM/, night = page.getByRole('button', { name: 'Rest it overnight' }), plan = page.getByRole('button', { name: 'Plan for a time' }), at = page.getByLabel('Eat at'), now = page.getByRole('button', { name: 'Start now', exact: true });
+  // Overnight first, then the time.
+  await start(page); await night.click(); await plan.click(); await at.fill('2027-01-16T17:00'); await expect(when).toContainText(five); await expect(now).toHaveCount(0); await expect(page.locator('.steps')).toContainText('Fridge'); await expect(page.locator('.steps')).not.toContainText('First rise'); if (process.env['SHOTS']) await page.locator('.recipe').screenshot({ path: `${process.env['SHOTS']}/five.png` });
+  // Another time moves it again.
+  await at.fill('2027-01-16T12:00'); await expect(when).toContainText(/Start now, eat tomorrow at 12:00.PM/);
+  // The time first, then one tap.
+  await page.getByRole('button', { name: 'Clear' }).click(); await start(page, 'Baguette'); await plan.click(); await at.fill('2027-01-16T17:00'); await expect(when).toContainText(/start tomorrow/); await now.click(); await expect(when).toContainText(five);
+  // Too soon for a night in the fridge: overnight wins, and the old time goes.
+  await page.getByRole('button', { name: 'Clear' }).click(); await start(page); await plan.click(); await night.click(); await expect(when).toContainText(/Start now, eat tomorrow at 10:/); await expect(at).toHaveCount(0); expect(e).toEqual([]);
 });
 test('timers keep counting across steps and visits, and say when they are done', async ({ page }) => {
   await page.clock.install(); const e = errors(page); await start(page); await page.getByRole('button', { name: 'Start cooking' }).click();

@@ -25,5 +25,5 @@ export { write, allergens, span } from './write.ts';
 export * from './stock.ts';
 export * from './say.ts';
 export * from './link.ts';
-export { overnight } from './overnight.ts';
+export { chillTo, overnight } from './overnight.ts';
 export { flourGrams } from './plan.ts';

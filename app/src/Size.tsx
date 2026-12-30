@@ -44,13 +44,18 @@ export function Eat(p: { extra: number }) {
   const tick = setInterval(() => setNow(Date.now()), 20000); onCleanup(() => clearInterval(tick));
   const [tried, setTried] = createSignal(false), room = () => (eatAt()! - now()) / 6e4, late = () => eatAt() !== null && planned() === null;
   const soon = () => { const t = now() + 6e4 * (S.minutes() + 30), half = 18e5; return Math.ceil(t / half) * half; };
+  // A few minutes to get going, so the plan isn't late the moment it's made.
+  const GO = 10, spare = () => (planned() ?? 0) - now(), soonish = () => planned() !== null && spare() < 30 * 6e4, fit = createMemo(() => (eatAt() === null || soonish() ? null : S.chilled(room() - GO)));
+  /** Into the fridge until it's time. If the time to eat can't be met that way, it no longer applies. */
+  const night = () => { const f = eatAt() === null ? null : S.chilled(room() - GO); if (!f) setEat(null); S.sleep(f ?? undefined); };
   const nice = () => { const t = clock(planned()!); return /^\d/.test(t) ? `at ${t}` : t; }, ready = () => { const t = clock(now() + 6e4 * S.minutes()); return /^\d/.test(t) ? `at ${t}` : t; }, meal = () => { const t = clock(eatAt()!); return /^\d/.test(t) ? `at ${t}` : t; };
-  return <><p class="when">{eatAt() === null ? `Start now, eat ${ready()}` : late() ? `It can’t be ready ${meal()}. Starting now, you’d eat ${ready()}.` : `To eat ${meal()}, start ${nice()}`}</p>
+  return <><p class="when">{eatAt() === null ? `Start now, eat ${ready()}` : late() ? `It can’t be ready ${meal()}. Starting now, you’d eat ${ready()}.` : soonish() ? `Start now, eat ${meal()}` : `To eat ${meal()}, start ${nice()}`}</p>
     <p class="soft total">{time(S.minutes())}, about {time(hands(S.state()))} hands-on{p.extra ? `, plus ${time(p.extra)} if you bake it in batches` : ''}</p>
     <div class="eat"><Show when={eatAt() !== null} fallback={<button class="link" data-tip="eatat" onClick={() => { setTried(false); setEat(soon()); }}>Plan for a time</button>}>
-      <label>Eat at <input type="datetime-local" value={field(eatAt()!)} onChange={e => { const t = +new Date(e.currentTarget.value); setTried(false); setNow(Date.now()); if (Number.isFinite(t)) setEat(t); }} /></label>
-      <Show when={late() && room() >= S.LEAST && !tried()}><button class="outline" onClick={() => { S.fitTime(room()); setTried(true); }}>Make it quicker</button></Show>
-      <Show when={late() && (tried() || room() < S.LEAST)}><span class="soft">{room() < S.LEAST ? 'That’s too soon to make anything.' : 'This is as quick as this recipe gets.'}</span></Show>
+      <label>Eat at <input type="datetime-local" value={field(eatAt()!)} onChange={e => { const t = +new Date(e.currentTarget.value); setTried(false); setNow(Date.now()); if (!Number.isFinite(t)) return; setEat(t); const f = S.napping() && fit(); if (f) S.sleep(f); }} /></label>
+      <Show when={fit()}>{f => <button class="outline" data-tip="startnow" onClick={() => S.sleep(f())}>Start now</button>}</Show>
+      <Show when={late() && !fit() && room() >= S.LEAST && !tried()}><button class="outline" onClick={() => { S.fitTime(room()); setTried(true); }}>Make it quicker</button></Show>
+      <Show when={late() && !fit() && (tried() || room() < S.LEAST)}><span class="soft">{room() < S.LEAST ? 'That’s too soon to make anything.' : 'This is as quick as this recipe gets.'}</span></Show>
       <button class="link" onClick={() => setEat(null)}>Clear</button></Show>
-      <Show when={S.slept()}><button class="link" data-tip="overnight" onClick={S.sleep}>Rest it overnight</button></Show></div></>;
+      <Show when={S.slept() && !fit()}><button class="link" data-tip="overnight" onClick={night}>Rest it overnight</button></Show></div></>;
 }

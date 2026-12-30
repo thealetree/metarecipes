@@ -1,6 +1,6 @@
 import { batch, createMemo, createSignal } from 'solid-js';
 import { along, applyFix, arrive, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, cookBy, doorway, LANDMARKS, lighter, nearest, overnight, refit, relid, repan, stockName, within, type Door, type Made, type Landmark, type Way } from '../../packs/bread/src/index.ts';
+import { bread, build, chillTo, cookBy, doorway, LANDMARKS, lighter, nearest, overnight, refit, relid, repan, stockName, within, type Door, type Made, type Landmark, type Way } from '../../packs/bread/src/index.ts';
 import { leap } from './motion.ts';
 import * as P from './pantry.ts';
 import { recover, recoverKnobs } from './recover.ts';
@@ -223,10 +223,14 @@ export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v;
 export const take = (s: State) => go(s);
 /** The same recipe with a night in the fridge, when it can take one. */
 export const slept = createMemo(() => overnight(state()));
-export function sleep() {
-  const s = slept(); if (!s) return;
+/** The same recipe started now and ready in this many minutes, with the fridge filling the gap. */
+export const chilled = (mins: number) => chillTo(state(), mins);
+/** Whether the fridge rest was added to a food that doesn't normally have one, so its length is only about timing. */
+export const napping = () => !!state().on['bread:cold'] && !build(bread, name().l).on['bread:cold'];
+export function sleep(s = slept()) {
+  if (!s) return;
   go(s, [], snap(), knobs(), ['bread:cold', 'bread:rise', 'bread:proof']);
-  setCrossed(`Now it rests ${Math.round(state().amount['bread:cold']!)} hours in the fridge, then rises longer because it comes out cold. Undo puts it back.`);
+  setCrossed(`Now it rests ${Math.round(state().amount['bread:cold']!)} hours in the fridge. Undo puts it back.`);
 }
 /** What was swapped for what, in a sentence. */
 const swapped = (m: Made) => { const say = m.swaps.map(w => `${stockName(bread, w.to ?? w.from).toLowerCase()}${w.to ? ` for ${stockName(bread, w.from).toLowerCase()}` : ' left out'}`); return say.length ? `From your pantry: ${say.join(', ').replaceAll('dutch', 'Dutch')}.` : null; };

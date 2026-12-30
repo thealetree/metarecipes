@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { copy, toggle } from '../../../packages/engine/src/index.ts';
-import { bread, overnight } from '../src/index.ts';
+import { bread, chillTo, overnight } from '../src/index.ts';
 import { dough, has } from '../src/dough.ts';
 import { food, foods, sound, steps } from './help.ts';
 
@@ -30,4 +30,12 @@ it('locked waits stay as they were', () => {
 });
 it('is not offered without yeast, or while the recipe has a problem', () => {
   expect(overnight(toggle(bread, food('focaccia'), 'bread:yeast', false).state)).toBeNull();
+});
+it('the fridge fills the time until a meal, and never runs past it', () => {
+  for (const { l, s } of foods) for (const h of [14, 21.5, 30, 45]) {
+    const n = chillTo(s, h * 60); if (!overnight(s) && !has(s, 'cold')) { expect(n, l.name).toBeNull(); continue; }
+    expect(n, `${l.name} ${h}`).not.toBeNull(); expect(bread.problem(n!), l.name).toBeNull(); expect(bread.minutes(n!)).toBeLessThanOrEqual(h * 60 + 1e-6); expect(bread.minutes(n!), l.name).toBeGreaterThan(h * 60 - 30); steps(n!);
+    expect(bread.measure(n!)['airiness']!, `${l.name} ${h}`).toBeGreaterThan(bread.measure(s)['airiness']! - 4);
+  }
+  expect(chillTo(food('focaccia'), 5 * 60)).toBeNull(); expect(chillTo(food('focaccia'), 80 * 60)).toBeNull();
 });

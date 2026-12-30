@@ -101,6 +101,7 @@
 - Planning for a time to eat works backward from the steps. If there isn't enough time, it offers a quicker recipe and never makes one unasked.
 - "Rest it overnight" adds 12 hours in the fridge and an hour to the second rise, because the dough comes out cold. What it rises in that time comes off the first rise, so it isn't overdone by morning. The 12 hours and the extra hour are judgment, not measured.
 - It is offered beside "Plan for a time", because that is where people look when the day is too short. It only shows for dough that rises and isn't chilled already.
+- With a time to eat chosen, "Start now" lets the fridge fill the gap, from 6 to 48 hours. If the fridge rest was added for timing, picking a time does this by itself, because the person has already said they want to start now and bake later. Undo puts it back.
 - Fridge time moves an hour at a tap. Five at a time skipped 12.
 
 ## Timers
