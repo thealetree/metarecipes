@@ -22,11 +22,11 @@ export function Row(p: { id: Id }) {
   const still = () => only() || locked() || c.max <= c.min * 1.02;
   const [holding, setHolding] = createSignal(0);
   let timer = 0;
-  /** One small, round step in whatever is shown: grams, minutes, degrees. */
+  /** One small, round step in whatever is shown: grams, minutes, hours, degrees. */
   const step = (dir: number) => {
     const now = S.state().amount[p.id]!;
     if (c.unit === '°F' && units().heat === 'C') { const by = p.id === 'bread:room' ? 1 : 5, at = (now - 32) / 1.8 / by; S.setAmount(p.id, (dir > 0 ? Math.floor(at + 1.01) : Math.ceil(at - 1.01)) * by * 1.8 + 32); return; }
-    const seen = food ? target() : now, size = food ? (seen < 9.95 ? .5 : seen < 60 ? 2 : seen < 200 ? 5 : 10) : c.unit === '°F' ? 5 : c.unit === 'ft' ? 500 : c.unit === '%' || p.id === 'bread:lid' ? 5 : seen < 10 ? c.max <= 6 ? .5 : 1 : seen < 60 ? 5 : 15;
+    const seen = food ? target() : now, size = food ? (seen < 9.95 ? .5 : seen < 60 ? 2 : seen < 200 ? 5 : 10) : c.unit === '°F' ? 5 : c.unit === 'ft' ? 500 : c.unit === '%' || p.id === 'bread:lid' ? 5 : c.unit === 'h' ? 1 : seen < 10 ? c.max <= 6 ? .5 : 1 : seen < 60 ? 5 : 15;
     const small = food && seen < 3 ? .1 : size, next = Math.max(small, dir > 0 ? Math.floor(seen / small + 1.001) * small : Math.ceil(seen / small - 1.001) * small);
     S.setAmount(p.id, food ? now * next / Math.max(.01, seen) : next);
   };

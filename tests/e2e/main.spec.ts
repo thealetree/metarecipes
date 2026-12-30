@@ -411,6 +411,15 @@ test('eating at a set time says when to start, and can shorten the recipe', asyn
   await at.fill('2027-01-15T13:30'); await expect(page.locator('.when')).toContainText('It can’t be ready'); await page.getByRole('button', { name: 'Make it quicker' }).click(); await expect(page.locator('.when, .eat').filter({ hasText: /start at|as quick as/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Clear' }).click(); await expect(page.locator('.when')).toContainText('Start now, eat at'); expect(e).toEqual([]);
 });
+test('one tap rests the dough overnight, and the fridge moves an hour at a time', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 15, 19, 0)); const e = errors(page); await start(page); const night = page.getByRole('button', { name: 'Rest it overnight' }), rows = page.getByRole('region', { name: 'What’s in it' });
+  await night.click(); await expect(page.locator('.when')).toContainText(/eat tomorrow at 10:\d\d.AM/); await expect(night).toHaveCount(0); await expect(page.getByText('Undo puts it back').first()).toBeVisible();
+  await expect(rows.getByRole('button', { name: /^First rise/ })).toHaveCount(0); const fridge = rows.locator('li').filter({ has: page.getByRole('button', { name: /^Fridge time/ }) }).locator('b'); await expect(fridge).toHaveText('12 h');
+  await page.getByRole('button', { name: 'More fridge time' }).click(); await expect(fridge).toHaveText('13 h'); await page.getByRole('button', { name: 'Less fridge time' }).click(); await page.getByRole('button', { name: 'Less fridge time' }).click(); await expect(fridge).toHaveText('11 h');
+  if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/overnight.png`, fullPage: true });
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Undo', exact: true }).click(); await expect(night).toBeVisible(); await expect(rows.getByRole('button', { name: /^First rise/ })).toBeVisible();
+  await food(page, 'Shortcrust'); await expect(night).toHaveCount(0); expect(e).toEqual([]);
+});
 test('timers keep counting across steps and visits, and say when they are done', async ({ page }) => {
   await page.clock.install(); const e = errors(page); await start(page); await page.getByRole('button', { name: 'Start cooking' }).click();
   const go = page.getByRole('button', { name: /^Start a .* timer$/ }); for (let i = 0; i < 8 && !await go.count(); i++) await page.locator('.next .solid').click();

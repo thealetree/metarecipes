@@ -99,6 +99,9 @@
 - A serving is 75 g of flour. That is a judgment, and it is only a way to choose a size.
 - Allergens other than flour are listed. Wheat isn't, because every recipe has flour.
 - Planning for a time to eat works backward from the steps. If there isn't enough time, it offers a quicker recipe and never makes one unasked.
+- "Rest it overnight" adds 12 hours in the fridge and an hour to the second rise, because the dough comes out cold. What it rises in that time comes off the first rise, so it isn't overdone by morning. The 12 hours and the extra hour are judgment, not measured.
+- It is offered beside "Plan for a time", because that is where people look when the day is too short. It only shows for dough that rises and isn't chilled already.
+- Fridge time moves an hour at a tap. Five at a time skipped 12.
 
 ## Timers
 - Timers survive a reload, but the page must stay open to ring. A static site can't wake a closed phone.

@@ -51,5 +51,6 @@ export function Eat(p: { extra: number }) {
       <label>Eat at <input type="datetime-local" value={field(eatAt()!)} onChange={e => { const t = +new Date(e.currentTarget.value); setTried(false); setNow(Date.now()); if (Number.isFinite(t)) setEat(t); }} /></label>
       <Show when={late() && room() >= S.LEAST && !tried()}><button class="outline" onClick={() => { S.fitTime(room()); setTried(true); }}>Make it quicker</button></Show>
       <Show when={late() && (tried() || room() < S.LEAST)}><span class="soft">{room() < S.LEAST ? 'That’s too soon to make anything.' : 'This is as quick as this recipe gets.'}</span></Show>
-      <button class="link" onClick={() => setEat(null)}>Clear</button></Show></div></>;
+      <button class="link" onClick={() => setEat(null)}>Clear</button></Show>
+      <Show when={S.slept()}><button class="link" data-tip="overnight" onClick={S.sleep}>Rest it overnight</button></Show></div></>;
 }

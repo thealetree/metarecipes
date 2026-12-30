@@ -1,6 +1,6 @@
 import { batch, createMemo, createSignal } from 'solid-js';
 import { along, applyFix, arrive, begin, blend, change, control, copy, hold as holdTo, settle, toggle, trace, type Fix, type Id, type Note, type Pack, type Pin, type Session, type State, type Track } from '../../packages/engine/src/index.ts';
-import { bread, build, cookBy, doorway, LANDMARKS, lighter, nearest, refit, relid, repan, stockName, within, type Door, type Made, type Landmark, type Way } from '../../packs/bread/src/index.ts';
+import { bread, build, cookBy, doorway, LANDMARKS, lighter, nearest, overnight, refit, relid, repan, stockName, within, type Door, type Made, type Landmark, type Way } from '../../packs/bread/src/index.ts';
 import { leap } from './motion.ts';
 import * as P from './pantry.ts';
 import { recover, recoverKnobs } from './recover.ts';
@@ -221,6 +221,13 @@ export function flip(id: Id, on: boolean) { const r = toggle(bread, state(), id,
 export function pick(k: string, v: Id) { const s = copy(state()); s.pick[k] = v; const pan = ['surface', 'size', 'source'].includes(k), r = settle(bread, pan ? relid(state(), repan(state(), s)) : s); go(pan || k === 'form' ? lighter(r.state) : r.state, r.notes); }
 /** Take up an offer about the pan or batches. */
 export const take = (s: State) => go(s);
+/** The same recipe with a night in the fridge, when it can take one. */
+export const slept = createMemo(() => overnight(state()));
+export function sleep() {
+  const s = slept(); if (!s) return;
+  go(s, [], snap(), knobs(), ['bread:cold', 'bread:rise', 'bread:proof']);
+  setCrossed(`Now it rests ${Math.round(state().amount['bread:cold']!)} hours in the fridge, then rises longer because it comes out cold. Undo puts it back.`);
+}
 /** What was swapped for what, in a sentence. */
 const swapped = (m: Made) => { const say = m.swaps.map(w => `${stockName(bread, w.to ?? w.from).toLowerCase()}${w.to ? ` for ${stockName(bread, w.from).toLowerCase()}` : ' left out'}`); return say.length ? `From your pantry: ${say.join(', ').replaceAll('dutch', 'Dutch')}.` : null; };
 export function takeSwaps(m: Made) { go(m.state); setCrossed(swapped(m)); }
